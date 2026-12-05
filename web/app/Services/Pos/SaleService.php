@@ -72,6 +72,8 @@ class SaleService
                 'color' => $l['color'] ?? ($p->color ?? ''),
                 'unit_cents' => Money::toCents($unit),
                 'quantity' => (int) $l['quantity'],
+                // Cost right now, kept on the line so later cost edits never rewrite this sale's margin.
+                'unit_cost' => $p && Money::toCents($p->cost) > 0 ? $p->cost : null,
             ];
         }
         // Discounts and price changes on inventory items need the "discount" permission.
@@ -137,6 +139,7 @@ class SaleService
                         'color' => $l['color'],
                         'unit_price' => Money::format($l['unit_cents']),
                         'quantity' => $l['quantity'],
+                        'unit_cost' => $l['unit_cost'],
                     ]);
                 }
                 $quantities = $this->applyStock($lines, -1, 'sale', $sale->code, $terminal);

@@ -428,6 +428,10 @@ namespace BoutiquePOS
             new string[] // v3 - sales channel (In store, Online, Shopee...), chosen in the web POS; registers leave it blank
             {
                 "ALTER TABLE sales ADD COLUMN channel VARCHAR(40) NOT NULL DEFAULT ''"
+            },
+            new string[] // v4 - item cost at the moment of sale, for gross profit that later cost edits cannot rewrite (NULL = not recorded)
+            {
+                "ALTER TABLE sale_lines ADD COLUMN unit_cost DECIMAL(12,2) NULL"
             }
         };
 
@@ -634,8 +638,10 @@ namespace BoutiquePOS
                 for (int i = 0; i < s.Lines.Count; i++)
                 {
                     SaleLine l = s.Lines[i];
-                    Exec(c, tx, "INSERT INTO sale_lines (sale_number, line_no, product_id, barcode, name, size, color, unit_price, quantity) VALUES (?,?,?,?,?,?,?,?,?)",
-                        s.Number, i + 1, l.ProductId, l.Barcode, l.Name, l.Size, l.Color, l.UnitPrice, l.Quantity);
+                    // unit_cost: the item's cost right now (NULL when it has none), so later cost edits leave this sale's margin alone.
+                    Exec(c, tx, "INSERT INTO sale_lines (sale_number, line_no, product_id, barcode, name, size, color, unit_price, quantity, unit_cost) " +
+                        "VALUES (?,?,?,?,?,?,?,?,?,(SELECT NULLIF(p.cost, 0) FROM products p WHERE p.id = ?))",
+                        s.Number, i + 1, l.ProductId, l.Barcode, l.Name, l.Size, l.Color, l.UnitPrice, l.Quantity, l.ProductId ?? "");
                 }
                 Dictionary<string, int> q = ApplyStock(c, tx, s, -1, "sale");
                 tx.Commit();

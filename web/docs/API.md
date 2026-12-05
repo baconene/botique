@@ -107,6 +107,12 @@ Response `201`:
 ```
 `quantities` is the new stock on hand for each item sold, so the register can update its screen.
 
+Sale lines also store the item's cost at the moment of sale (`sale_lines.unit_cost`, POS schema v4) for the
+back-office gross-profit report. It is never included in API responses, so the response shape above is unchanged.
+
+In `GET /reports/summary`, `net_sales` is the total collected **including tax** for paid receipts (unchanged).
+The back-office Sales report's "Net sales" figure excludes tax; see the formulas on that page.
+
 ## Database
 The API works on the **same tables as the Windows app's MySQL mode** (`products`, `sales`, `sale_lines`,
 `stock_movements`, `counters`, `settings`). Registers can use the API and direct MySQL at the same time.

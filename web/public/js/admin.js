@@ -25,7 +25,7 @@
     // Responsive tables: give every cell its column name so narrow screens can show rows as cards.
     const labelCells = (table) => {
         const heads = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
-        table.querySelectorAll('tbody tr').forEach(row => {
+        table.querySelectorAll('tbody tr, tfoot tr').forEach(row => {
             let col = 0;
             Array.from(row.cells).forEach(cell => {
                 const head = cell.colSpan > 1 ? '' : heads[col];
@@ -125,6 +125,10 @@
             button.setAttribute('aria-disabled', 'true');
             button.textContent = 'Deleting…';
         });
+    }
+    // Filters tucked into <details> on phones start open on wider screens.
+    if (window.matchMedia('(min-width: 801px)').matches) {
+        document.querySelectorAll('details.inv-more').forEach(d => { d.open = true; });
     }
     document.querySelectorAll('.print-report').forEach(button => button.addEventListener('click', () => window.print()));
 })();

@@ -5,20 +5,101 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Pos\Product;
 use App\Models\Pos\Sale;
-use App\Services\Pos\CheckoutOptions;
+use App\Services\Pos\Reports\InventoryReport;
+use App\Services\Pos\Reports\SalesReport;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Back-office reports. The numbers come from App\Services\Pos\Reports (formulas documented there and on
+ * the pages). The CSV exports use the very same filtered lists as the pages, so they always reconcile.
+ */
 class ReportController extends Controller
 {
     public function sales(Request $request): View
     {
+        $report = $this->salesReport($request);
+        $ledger = $report->ledger();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $receipts = (new LengthAwarePaginator($ledger->forPage($page, 25)->values(), $ledger->count(), 25, $page, [
+            'path' => $request->url(), 'pageName' => 'page', 'fragment' => 'receipts',
+        ]))->withQueryString();
+
+        return view('admin.reports.sales', [
+            'report' => $report,
+            'presets' => self::presets(),
+            'receipts' => $receipts,
+            // Kept for the existing tests and any custom views: paid totals and refunded value by sale date.
+            'totals' => (object) ['orders' => $report->current()['receipts'], 'total' => $report->current()['collected'] / 100],
+            'refunds' => $report->current()['refunded'] / 100,
+        ]);
+    }
+
+    public function salesExport(Request $request): StreamedResponse
+    {
+        $report = $this->salesReport($request);
+        $name = 'sales-'.$report->start->toDateString().'-to-'.$report->end->copy()->subDay()->toDateString().'.csv';
+
+        return response()->streamDownload(function () use ($report) {
+            $out = fopen('php://output', 'w');
+            foreach ($report->csvRows() as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function inventory(Request $request): View
+    {
+        $report = $this->inventoryReport($request);
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $products = (new LengthAwarePaginator($report->items->forPage($page, 25)->values(), $report->items->count(), 25, $page, [
+            'path' => $request->url(), 'pageName' => 'page', 'fragment' => 'stock-detail',
+        ]))->withQueryString();
+        $summary = $report->summary();
+
+        return view('admin.reports.inventory', [
+            'report' => $report,
+            'summary' => $summary,
+            'breakdown' => $report->categories(),
+            'filters' => $report->filters,
+            'categories' => DB::table('products')->select('category')->distinct()->orderBy('category')->pluck('category')
+                ->map(fn ($c) => trim((string) $c) !== '' ? $c : 'Uncategorized')->unique()->values(),
+            'products' => $products,
+            // Kept for the existing tests and any custom views (pesos; cost = known-cost valuation only).
+            'totals' => (object) ['items' => $summary['skus'], 'units' => $summary['units'], 'cost' => $summary['cost_value'] / 100, 'retail' => $summary['retail_value'] / 100],
+        ]);
+    }
+
+    public function inventoryExport(Request $request): StreamedResponse
+    {
+        $report = $this->inventoryReport($request);
+
+        return response()->streamDownload(function () use ($report) {
+            $out = fopen('php://output', 'w');
+            foreach ($report->csvRows() as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, 'inventory-'.now()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private function salesReport(Request $request): SalesReport
+    {
         $v = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'channel' => ['nullable', 'string', 'max:100'],
+            'terminal' => ['nullable', 'string', 'max:100'],
+            'cashier' => ['nullable', 'string', 'max:100'],
+            'payment' => ['nullable', 'string', 'max:100'],
         ]);
         $from = Carbon::parse($v['from'] ?? today()->subDays(29))->startOfDay();
         $to = Carbon::parse($v['to'] ?? today())->startOfDay();
@@ -26,75 +107,37 @@ class ReportController extends Controller
             throw ValidationException::withMessages(['to' => 'Choose an end date after the start, within a 366-day range.']);
         }
 
-        return view('admin.reports.sales', $this->salesData($from, $to));
+        return new SalesReport($from->toDateString(), $to->toDateString(), array_filter([
+            'channel' => $v['channel'] ?? '', 'terminal' => $v['terminal'] ?? '', 'cashier' => $v['cashier'] ?? '', 'payment' => $v['payment'] ?? '',
+        ], fn ($x) => $x !== ''));
     }
 
-    /** Everything the Sales report shows for a date range (days in shop time, both inclusive). */
-    private function salesData(Carbon $from, Carbon $to): array
+    private function inventoryReport(Request $request): InventoryReport
     {
-        $range = Sale::where('sale_date', '>=', $from)->where('sale_date', '<', $to->copy()->addDay());
-        $completed = (clone $range)->where('refunded', false);
-        $totals = (clone $completed)->selectRaw('COUNT(*) as orders, COALESCE(SUM(total),0) as total, COALESCE(SUM(tax),0) as tax, COALESCE(SUM(discount_amount),0) as discounts')->first();
-        $refunds = (clone $range)->where('refunded', true)->sum('total');
-        $daily = (clone $completed)->selectRaw('DATE(sale_date) as day, SUM(total) as total')->groupByRaw('DATE(sale_date)')->orderBy('day')->get();
-        $payments = (clone $completed)->selectRaw('payment_method, COUNT(*) as orders, SUM(total) as total')->groupBy('payment_method')->get();
-        // Register sales have no channel and count as "In store".
-        $channels = (clone $completed)->selectRaw('channel, COUNT(*) as orders, SUM(total) as total')->groupBy('channel')->get()
-            ->groupBy(fn ($r) => CheckoutOptions::label($r->channel))
-            ->map(fn ($rows, $name) => (object) ['channel' => $name, 'orders' => $rows->sum('orders'), 'total' => $rows->sum(fn ($r) => (float) $r->total)])
-            ->sortByDesc('total')->values();
-        // Items on paid receipts in the period, with the receipt's sales channel (blank = In store, the registers).
-        $lines = DB::table('sale_lines')->join('sales', 'sales.number', '=', 'sale_lines.sale_number')
-            ->where('sales.sale_date', '>=', $from)->where('sales.sale_date', '<', $to->copy()->addDay())->where('sales.refunded', false)
-            ->get(['sales.channel', 'sale_lines.product_id', 'sale_lines.name', 'sale_lines.size', 'sale_lines.color', 'sale_lines.quantity', 'sale_lines.unit_price'])
-            ->each(fn ($l) => $l->channel = CheckoutOptions::label($l->channel));
-        $itemsByChannel = $lines->groupBy('channel')->map(fn ($rows) => (int) $rows->sum('quantity'));
-        $channels = $channels->map(function ($c) use ($itemsByChannel, $totals) {
-            $c->items = $itemsByChannel[$c->channel] ?? 0;
-            $c->share = (float) $totals->total > 0 ? $c->total / (float) $totals->total * 100 : 0.0;
+        $v = $request->validate([
+            'category' => ['nullable', 'string', 'max:100'],
+            'stock' => ['nullable', 'in:'.implode(',', InventoryReport::STOCK)],
+            'cost' => ['nullable', 'in:'.implode(',', InventoryReport::COST)],
+            'q' => ['nullable', 'string', 'max:200'],
+        ]);
 
-            return $c;
-        });
-        // Top products by units, each split by the channels it sold through.
-        $top = $lines->groupBy(fn ($l) => $l->product_id !== '' ? $l->product_id : 'custom:'.mb_strtolower($l->name))
-            ->map(function ($rows) use ($channels) {
-                $first = $rows->first();
-                $split = $rows->groupBy('channel')->map(fn ($r) => (int) $r->sum('quantity'));
+        return new InventoryReport($v);
+    }
 
-                return (object) [
-                    'name' => $first->name !== '' ? $first->name : 'Item',
-                    'variant' => trim($first->size.' / '.$first->color, ' /'),
-                    'units' => (int) $rows->sum('quantity'),
-                    'revenue' => (float) $rows->sum(fn ($l) => $l->unit_price * $l->quantity),
-                    // in the same order as the channel list, so colours match
-                    'channels' => $channels->pluck('channel')->filter(fn ($c) => isset($split[$c]))->mapWithKeys(fn ($c) => [$c => $split[$c]])->all(),
-                ];
-            })->sortBy([['units', 'desc'], ['revenue', 'desc']])->take(10)->values();
+    /** Quick date ranges, worked out in the shop's timezone. */
+    public static function presets(): array
+    {
+        $t = today();
 
         return [
-            'from' => $from->toDateString(), 'to' => $to->toDateString(),
-            'totals' => $totals, 'refunds' => $refunds, 'daily' => $daily, 'payments' => $payments, 'channels' => $channels, 'top' => $top,
-            'sales' => $range->orderByDesc('sale_date')->paginate(25)->withQueryString(),
+            'Today' => [$t->toDateString(), $t->toDateString()],
+            'Yesterday' => [$t->copy()->subDay()->toDateString(), $t->copy()->subDay()->toDateString()],
+            'Last 7 days' => [$t->copy()->subDays(6)->toDateString(), $t->toDateString()],
+            'Last 30 days' => [$t->copy()->subDays(29)->toDateString(), $t->toDateString()],
+            'This month' => [$t->copy()->startOfMonth()->toDateString(), $t->toDateString()],
+            'Last month' => [$t->copy()->subMonthNoOverflow()->startOfMonth()->toDateString(), $t->copy()->subMonthNoOverflow()->endOfMonth()->toDateString()],
+            'This year' => [$t->copy()->startOfYear()->toDateString(), $t->toDateString()],
         ];
-    }
-
-    public function inventory(Request $request): View
-    {
-        $v = $request->validate(['category' => ['nullable', 'string', 'max:100'], 'stock' => ['nullable', 'in:all,low,out']]);
-        $query = Product::query()->when($v['category'] ?? null, fn ($q, $category) => $q->where('category', $category));
-        if (($v['stock'] ?? '') === 'low') {
-            $query->whereColumn('quantity', '<=', 'reorder_level');
-        } elseif (($v['stock'] ?? '') === 'out') {
-            $query->where('quantity', '<=', 0);
-        }
-        $totals = (clone $query)->selectRaw('COUNT(*) as items, COALESCE(SUM(quantity),0) as units, COALESCE(SUM(CASE WHEN quantity > 0 THEN quantity * cost ELSE 0 END),0) as cost, COALESCE(SUM(CASE WHEN quantity > 0 THEN quantity * price ELSE 0 END),0) as retail')->first();
-        $categories = (clone $query)->selectRaw('category, COUNT(*) as items, SUM(quantity) as units')->groupBy('category')->orderByDesc('units')->get();
-
-        return view('admin.reports.inventory', [
-            'totals' => $totals, 'breakdown' => $categories, 'filters' => $v,
-            'categories' => Product::where('category', '!=', '')->distinct()->orderBy('category')->pluck('category'),
-            'products' => $query->orderBy('quantity')->orderBy('name')->paginate(25)->withQueryString(),
-        ]);
     }
 
     /** Receipt details for the drawer on the Sales report: the receipt and the products on it. */

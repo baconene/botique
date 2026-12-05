@@ -12,7 +12,8 @@ class SaleLine extends Model
 
     protected $guarded = [];
 
-    protected $hidden = ['id', 'sale_number'];
+    /** unit_cost stays out of API/JSON responses: the API contract is unchanged and cashiers never see costs. */
+    protected $hidden = ['id', 'sale_number', 'unit_cost'];
 
     protected function casts(): array
     {
@@ -20,6 +21,7 @@ class SaleLine extends Model
             'line_no' => 'integer',
             'unit_price' => 'decimal:2',
             'quantity' => 'integer',
+            'unit_cost' => 'decimal:2',
         ];
     }
 }

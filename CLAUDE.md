@@ -26,6 +26,9 @@ receipts, and Bluetooth barcode scanner support (HID keyboard mode and SPP seria
   and the password hash format (`pbkdf2-sha256$100000$salt$hash`) MUST match `web/app/Services/Pos/Permissions.php` and
   `PasswordHasher.php`. Accounts are in the `staff` / `staff_roles` tables (POS schema v2), or in the XML file when offline.
   Built-in Admin role id 1 = "*". Rules: at least one active Admin, and nobody can disable or delete themselves.
+- **POS schema v3/v4**: `sales.channel` (web POS sales channel; blank = register sale, reported as "In store") and
+  `sale_lines.unit_cost` (item cost captured when the sale is recorded, NULL = not recorded). Never backfill
+  `unit_cost` from current product costs: reports treat missing costs as incomplete on purpose.
 
 ## Layout
 - `src/Program.cs` — entry point, DPI awareness, `--selftest <outdir>` mode used by QA.
@@ -61,7 +64,7 @@ php artisan test
 ```
 It hosts the **POS API v1** (`web/routes/api.php`, reference in `web/docs/API.md`): staff sign-in (`POST /auth/login`, expiring
 Sanctum sessions, first admin via `php artisan pos:admin`), role checks on every route (`pos.can:` middleware), products, sales with server-side totals and retry protection (`client_ref`), refunds,
-shared settings, and reports. Business logic is in `web/app/Services/Pos/`, and tests are in `web/tests/Feature/Pos/`.
+shared settings, and reports. Business logic is in `web/app/Services/Pos/` (report maths in `Services/Pos/Reports/`, formulas documented there), and tests are in `web/tests/Feature/Pos/` and `web/tests/Feature/Web/`.
 Money math (`Money::saleTotals`) must stay identical to `SaleMath.Compute` in the Windows app.
 
 The same app serves the **public storefront** (`/`, `/shop`, live stock grouped by `App\Services\Pos\Catalog`) and the

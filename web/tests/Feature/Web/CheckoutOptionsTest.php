@@ -56,7 +56,7 @@ class CheckoutOptionsTest extends TestCase
         $r = $this->sell($p, ['channel' => 'Shopee', 'payment_method' => 'GCash'])->assertCreated()
             ->assertJsonPath('data.channel', 'Shopee')->assertJsonPath('data.payment_method', 'GCash')->assertJsonPath('data.change_due', '0.00');
         $this->get($r->json('receipt_url'))->assertOk()->assertSee('Sold via')->assertSee('Shopee');
-        $this->get('/admin/reports/sales')->assertOk()->assertSee('Sales per channel')->assertSee('Shopee');
+        $this->get('/admin/reports/sales')->assertOk()->assertSee('Sales channel')->assertSee('Shopee');
     }
 
     public function test_unknown_channel_or_tender_is_rejected(): void
