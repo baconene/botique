@@ -24,7 +24,25 @@ class PosController extends Controller
         return view('admin.pos', [
             'store' => $this->settings->all(),
             'canDiscount' => $request->user()->hasPermission('discount'),
+            'shelves' => $this->shelves(),
         ]);
+    }
+
+    /**
+     * In-stock items for the tap-to-add grid: a random pick on every visit, grouped by category
+     * (up to 12 per category, categories in name order, "Other" last).
+     *
+     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, array>>
+     */
+    private function shelves()
+    {
+        return Product::with('image')->where('quantity', '>', 0)->inRandomOrder()->limit(300)->get()
+            ->groupBy(fn ($p) => trim((string) $p->category) ?: 'Other')
+            ->sortKeysUsing(fn ($a, $b) => ($a === 'Other') <=> ($b === 'Other') ?: strcasecmp($a, $b))
+            ->map(fn ($items) => $items->take(12)->map(fn ($p) => $this->item($p) + [
+                'category' => $p->category,
+                'image' => $p->imageUrl(),
+            ])->values());
     }
 
     /** Exact barcode first, otherwise a name/brand/color search. */

@@ -26,6 +26,35 @@
             <div class="results" id="results"></div>
             <div class="pos-msg" id="msg" role="status"></div>
         </div>
+        @if ($shelves->isNotEmpty())
+            @php($L = \App\Support\Look::class)
+            <section class="panel shelf" aria-labelledby="shelf-title">
+                <div class="shelf-head">
+                    <h2 id="shelf-title">Tap to add</h2>
+                    <div class="shelf-cats" role="group" aria-label="Show category">
+                        <button type="button" data-cat="" aria-pressed="true">All</button>
+                        @foreach ($shelves->keys() as $cat)<button type="button" data-cat="{{ $cat }}" aria-pressed="false">{{ $cat }}</button>@endforeach
+                    </div>
+                </div>
+                @foreach ($shelves as $cat => $items)
+                    <div class="shelf-group" data-group="{{ $cat }}">
+                        <h3>{{ $cat }}</h3>
+                        <div class="shelf-grid">
+                            @foreach ($items as $it)
+                                <button type="button" class="pick" data-id="{{ $it['id'] }}" data-item="{{ json_encode($it) }}"
+                                        aria-label="Add {{ $it['name'] }}{{ trim(' '.$it['size'].' '.$it['color']) }}, {{ $L::money($it['price']) }}">
+                                    @include('partials.art', ['category' => $it['category'], 'color' => $it['color'], 'image' => $it['image'], 'width' => 320, 'alt' => ''])
+                                    <span class="pick-count" aria-hidden="true"></span>
+                                    <span class="pick-name">{{ $it['name'] }}</span>
+                                    <span class="pick-meta">{{ trim($it['size'].' '.$it['color']) ?: ' ' }}</span>
+                                    <strong class="pick-price">{{ $L::money($it['price']) }}</strong>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </section>
+        @endif
         <div class="panel table-panel" style="margin-top: 16px; padding: 0">
             <table class="data cart">
                 <thead><tr><th>Item</th><th>Size / color</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th><th></th></tr></thead>
@@ -93,5 +122,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=3"></script>
+<script src="{{ asset('js/pos.js') }}?v=4"></script>
 @endpush

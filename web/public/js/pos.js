@@ -130,6 +130,12 @@
             }));
         }
         totals();
+        // Show how many of each item are already in the cart on its grid card.
+        document.querySelectorAll('.pick[data-id]').forEach((card) => {
+            const n = cart.filter((l) => l.product_id === card.dataset.id).reduce((s, l) => s + l.quantity, 0);
+            card.querySelector('.pick-count').textContent = n ? '×' + n : '';
+            card.classList.toggle('in-cart', n > 0);
+        });
     }
 
     function totals() {
@@ -168,6 +174,17 @@
         const q = parseInt(b.dataset.q, 10);
         $('tendered').value = q === 0 ? (totals() / 100).toFixed(2) : q.toFixed(2);
         totals();
+    }));
+
+    // ---------------- tap-to-add grid ----------------
+    document.querySelectorAll('.pick[data-item]').forEach((card) => card.addEventListener('click', () => {
+        add(JSON.parse(card.dataset.item));
+        card.classList.remove('bump'); void card.offsetWidth; card.classList.add('bump');
+    }));
+    document.querySelectorAll('.shelf-cats button').forEach((chip) => chip.addEventListener('click', () => {
+        const cat = chip.dataset.cat;
+        document.querySelectorAll('.shelf-cats button').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        document.querySelectorAll('.shelf-group').forEach((g) => { g.hidden = cat !== '' && g.dataset.group !== cat; });
     }));
 
     // ---------------- checkout drawer (phones / small tablets) ----------------
