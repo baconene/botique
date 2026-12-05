@@ -288,3 +288,58 @@ meter::-moz-meter-bar{background:#9a82b3}
 .admin-body .summary .paymethods{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .admin-body .summary .paymethods button{min-height:44px;overflow-wrap:anywhere;line-height:1.2}
 .admin-body .summary .channels button.on{background:var(--accent);border-color:var(--accent)}
+
+/* ---------- Back-office inventory list ---------- */
+.admin-body .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.admin-body .inv-toolbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.admin-body .tb-search{display:flex;gap:8px;flex:1 1 320px;max-width:460px}
+.admin-body .tb-search input{flex:1;min-width:0;max-width:none}
+.admin-body .tb-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.admin-body .tb-filters select{width:auto;max-width:220px}
+.admin-body .tb-toggle{display:inline-flex;gap:8px;align-items:center;margin:0;font-weight:500;font-size:13px;cursor:pointer}
+.admin-body .tb-toggle input{width:18px;height:18px;accent-color:var(--accent)}
+.admin-body .inv-list .c-brand{display:block;font-size:10px;margin-top:3px}
+.admin-body .inv-list .c-stock-note{display:none}
+/* Desktop: "More" opens in place, so Variant and Delete sit in the row as before (admin.js opens it on wide screens). */
+.admin-body .row-more{position:relative;display:inline-flex}
+.admin-body .row-more>summary{list-style:none;cursor:pointer}
+.admin-body .row-more>summary::-webkit-details-marker{display:none}
+/* Table layout: no "More" button, Variant and Delete sit in the row. Card layout (below): a small menu. */
+.admin-body .row-more>summary{display:none}
+.admin-body .row-more-menu{display:flex;gap:6px}
+@media(max-width:800px){
+  .admin-body .inv-toolbar{display:grid;grid-template-columns:1fr}
+  .admin-body .tb-search{max-width:none}
+  .admin-body .tb-filters{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .admin-body .tb-filters select{max-width:none;width:100%}
+  .admin-body .tb-toggle{padding:0 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff}
+}
+/* Narrow list: one compact card per item — what it is and how many on top, details below, actions last. */
+@container tbl (max-width:760px){
+  .admin-body table.data.inv-list tbody{gap:10px}
+  .admin-body table.data.inv-list tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"item stock" "var price" "cat code" "act act";gap:2px 12px;padding:14px;position:relative}
+  .admin-body table.data.inv-list td{padding:0!important;border:0!important;text-align:left;min-height:0}
+  .admin-body table.data.inv-list td::before{display:none!important}
+  .admin-body table.data.inv-list td[colspan]{grid-column:1/-1;padding:24px 0!important;text-align:center}
+  .admin-body table.data.inv-list .c-item{grid-area:item;margin-bottom:8px}
+  .admin-body table.data.inv-list .item-cell{justify-content:flex-start;gap:12px}
+  .admin-body table.data.inv-list .thumb{width:52px;height:64px}
+  .admin-body table.data.inv-list .c-item strong{font-size:14px;line-height:1.3;display:block}
+  .admin-body table.data.inv-list .c-brand{font-size:12px}
+  .admin-body table.data.inv-list .c-stock{grid-area:stock;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .admin-body table.data.inv-list .c-stock .badge{font-size:13px;padding:5px 10px;min-width:38px;text-align:center}
+  .admin-body table.data.inv-list .c-stock-note{display:block;font-size:10px;color:var(--muted);white-space:nowrap}
+  .admin-body table.data.inv-list .c-var{grid-area:var;font-size:13px}
+  .admin-body table.data.inv-list .c-price{grid-area:price;text-align:right;font-weight:600;font-size:14px}
+  .admin-body table.data.inv-list .c-cat{grid-area:cat;font-size:11px;color:var(--muted)}
+  .admin-body table.data.inv-list .c-code{grid-area:code;text-align:right}
+  .admin-body table.data.inv-list .c-code code{font-size:11px;color:var(--muted)}
+  .admin-body table.data.inv-list .c-act{grid-area:act;margin-top:12px;padding-top:12px!important;border-top:1px solid #f1eef5!important}
+  .admin-body table.data.inv-list .actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;justify-content:stretch}
+  .admin-body table.data.inv-list .adjust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;flex:none}
+  .admin-body table.data.inv-list .adjust input{width:100%;min-height:44px;font-size:16px}
+  .admin-body table.data.inv-list .actions .btn.small{min-height:44px;padding:0 14px;flex:none}
+  .admin-body table.data.inv-list .row-more>summary{display:inline-flex;align-items:center}
+  .admin-body table.data.inv-list .row-more-menu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:5;display:grid;gap:6px;min-width:150px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #42304e26}
+  .admin-body table.data.inv-list .row-more-menu .btn,.admin-body table.data.inv-list .row-more-menu form{width:100%}
+}

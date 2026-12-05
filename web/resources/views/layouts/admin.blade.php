@@ -8,8 +8,8 @@
 <title>@yield('title', 'Back office') – {{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=5">
-<script src="{{ asset('js/admin.js') }}?v=2" defer></script>
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=6">
+<script src="{{ asset('js/admin.js') }}?v=3" defer></script>
 </head>
 <body class="admin-body">
 <a class="skip-link" href="#admin-content">Skip to content</a>

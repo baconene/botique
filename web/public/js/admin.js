@@ -39,5 +39,14 @@
         // The POS cart is redrawn by pos.js; label the new rows as they arrive.
         Array.from(table.tBodies).forEach(body => new MutationObserver(() => labelCells(table)).observe(body, { childList: true }));
     });
+    // Inventory rows: "More" (Variant, Delete) is a small menu when rows show as cards, and stays open
+    // (buttons in the row) when they show as a table. The layout depends on the list's width, so check the button.
+    const isMenu = (d) => getComputedStyle(d.querySelector('summary')).display !== 'none';
+    const syncMore = () => document.querySelectorAll('details.row-more').forEach(d => { d.open = !isMenu(d); });
+    syncMore();
+    window.addEventListener('resize', () => { clearTimeout(syncMore.t); syncMore.t = setTimeout(syncMore, 150); });
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('details.row-more[open]').forEach(d => { if (isMenu(d) && !d.contains(event.target)) d.open = false; });
+    });
     document.querySelectorAll('.print-report').forEach(button => button.addEventListener('click', () => window.print()));
 })();
