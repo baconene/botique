@@ -22,5 +22,22 @@
             }
         });
     }
+    // Responsive tables: give every cell its column name so narrow screens can show rows as cards.
+    const labelCells = (table) => {
+        const heads = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim());
+        table.querySelectorAll('tbody tr').forEach(row => {
+            let col = 0;
+            Array.from(row.cells).forEach(cell => {
+                const head = cell.colSpan > 1 ? '' : heads[col];
+                if (head) cell.setAttribute('data-label', head); else cell.removeAttribute('data-label');
+                col += cell.colSpan || 1;
+            });
+        });
+    };
+    document.querySelectorAll('table.data').forEach(table => {
+        labelCells(table);
+        // The POS cart is redrawn by pos.js; label the new rows as they arrive.
+        Array.from(table.tBodies).forEach(body => new MutationObserver(() => labelCells(table)).observe(body, { childList: true }));
+    });
     document.querySelectorAll('.print-report').forEach(button => button.addEventListener('click', () => window.print()));
 })();

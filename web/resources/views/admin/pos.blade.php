@@ -26,7 +26,7 @@
             <div class="results" id="results"></div>
             <div class="pos-msg" id="msg">Bluetooth and USB scanners work here: scan into the box above.</div>
         </div>
-        <div class="panel" style="margin-top: 16px; padding: 0; overflow-x: auto">
+        <div class="panel table-panel" style="margin-top: 16px; padding: 0">
             <table class="data cart">
                 <thead><tr><th>Item</th><th>Size / color</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th><th></th></tr></thead>
                 <tbody id="cart"><tr><td colspan="6" class="muted" style="text-align:center; padding: 28px">No items yet.</td></tr></tbody>

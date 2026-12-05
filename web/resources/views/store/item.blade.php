@@ -53,10 +53,10 @@
             <tbody>
             @foreach ($style['variants'] as $v)
                 <tr>
-                    <td>{{ $v->size ?: '—' }}</td>
-                    <td>{{ $v->color ?: '—' }}</td>
-                    <td>{{ $L::money($v->price) }}</td>
-                    <td>
+                    <td data-label="Size">{{ $v->size ?: '—' }}</td>
+                    <td data-label="Color">{{ $v->color ?: '—' }}</td>
+                    <td data-label="Price">{{ $L::money($v->price) }}</td>
+                    <td data-label="Availability">
                         @if ($v->quantity <= 0)<span class="badge bad">Sold out</span>
                         @elseif ($v->quantity <= 2)<span class="badge warn">Last {{ $v->quantity }}</span>
                         @else<span class="badge ok">Available</span>@endif

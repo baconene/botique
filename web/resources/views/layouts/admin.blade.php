@@ -7,9 +7,9 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'Back office') – {{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/app.css') }}?v=3">
-<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=3">
-<script src="{{ asset('js/admin.js') }}?v=1" defer></script>
+<link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=4">
+<script src="{{ asset('js/admin.js') }}?v=2" defer></script>
 </head>
 <body class="admin-body">
 <a class="skip-link" href="#admin-content">Skip to content</a>
@@ -22,7 +22,6 @@
 <a class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif href="{{ route('admin.dashboard') }}"><img src="{{ asset('icons/grid-1x2.svg') }}" alt="">Overview</a>
 @if($me->hasPermission('sell'))<a class="nav-item {{ request()->routeIs('admin.pos*') ? 'active' : '' }}" href="{{ route('admin.pos') }}"><img src="{{ asset('icons/bag.svg') }}" alt="">Point of sale</a>@endif
 @if($canInventory)<a class="nav-item {{ request()->routeIs('admin.inventory*') ? 'active' : '' }}" href="{{ route('admin.inventory.index') }}"><img src="{{ asset('icons/boxes.svg') }}" alt="">Inventory</a>@endif
-@if($me->hasPermission('sales.view'))<a class="nav-item {{ request()->routeIs('admin.analytics*') ? 'active' : '' }}" @if(request()->routeIs('admin.analytics*')) aria-current="page" @endif href="{{ route('admin.analytics') }}"><img src="{{ asset('icons/graph-up.svg') }}" alt="">Analytics</a>@endif
 @if($me->hasPermission('sales.view') || $canInventory)<a class="nav-item {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route($me->hasPermission('sales.view') ? 'admin.reports.sales' : 'admin.reports.inventory') }}"><img src="{{ asset('icons/bar-chart.svg') }}" alt="">Reports</a>@endif
 <span class="nav-caption nav-secondary">YOUR BOUTIQUE</span>
 @if($me->hasPermission('settings.manage') || $me->hasPermission('users.manage'))<a class="nav-item {{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}"><img src="{{ asset('icons/sliders.svg') }}" alt="">Settings</a>@endif

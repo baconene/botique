@@ -27,7 +27,7 @@
     <button class="btn small" type="submit">Search</button>
 </form>
 
-<div class="panel" style="padding: 0; overflow-x: auto">
+<div class="panel table-panel" style="padding: 0">
     <table class="data">
         <thead>
         <tr><th>Barcode</th><th>Item</th><th>Category</th><th>Size / color</th><th class="num">Price</th><th class="num">On hand</th><th></th></tr>
