@@ -45,6 +45,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
         Route::get('pos/search', [PosController::class, 'search'])->name('pos.search');
         Route::get('pos/items', [PosController::class, 'items'])->name('pos.items');
         Route::post('pos/sale', [PosController::class, 'sale'])->name('pos.sale');
+        Route::get('pos/sale-status', [PosController::class, 'status'])->name('pos.status');
     });
     Route::get('pos/receipt/{code}', [PosController::class, 'receipt'])->middleware('pos.can:sell,sales.view,refund')->name('pos.receipt');
 

@@ -176,7 +176,19 @@ class PosController extends Controller
             'data' => $sale,
             'quantities' => (object) $r['quantities'],
             'receipt_url' => route('admin.pos.receipt', $sale->code),
+            'replayed' => $r['replayed'],   // true: this sale was already saved by an earlier attempt, nothing charged twice
         ], $r['replayed'] ? 200 : 201);
+    }
+
+    /** "Did this sale go through?" — the POS asks after a reload or a lost connection, before ringing up again. */
+    public function status(Request $request): JsonResponse
+    {
+        $ref = (string) $request->validate(['ref' => ['required', 'string', 'max:64']])['ref'];
+        $sale = $this->sales->status($request->user(), $ref);
+
+        return response()->json($sale
+            ? ['recorded' => true, 'data' => $sale, 'receipt_url' => route('admin.pos.receipt', $sale->code)]
+            : ['recorded' => false]);
     }
 
     public function receipt(string $code): View

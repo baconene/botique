@@ -415,3 +415,26 @@ meter::-moz-meter-bar{background:#9a82b3}
   .admin-body .report-flow>#ledger,.admin-body .report-flow>#receipts{order:1;margin-bottom:24px}
   .admin-body .report-flow>.two-col{margin-top:0}
 }
+
+/* ---------- Complete sale button: clear states, big target, screen-reader friendly ---------- */
+.admin-body .complete-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin-top:14px;padding:12px 18px;border-radius:14px;font-size:16px;font-weight:700;letter-spacing:.1px;transition:background .15s,opacity .15s}
+.admin-body .complete-btn .cb-text{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;justify-content:center}
+.admin-body .complete-btn .cb-total{font-weight:600;opacity:.92}
+.admin-body .complete-btn .cb-total:not(:empty)::before{content:"·";margin-right:10px;opacity:.6}
+.admin-body .complete-btn:focus-visible{outline:3px solid #58aeb2;outline-offset:3px}
+.admin-body .complete-btn[data-state=empty]{background:#e7e2ec;border-color:#e7e2ec;color:#6d657c;cursor:not-allowed;box-shadow:none;transform:none}
+.admin-body .complete-btn[data-state=saving]{cursor:progress;opacity:.92}
+.admin-body .complete-btn[data-state=retry]{background:#b45309;border-color:#b45309}
+.admin-body .complete-btn[data-state=saved]{background:var(--ok);border-color:var(--ok);cursor:default}
+.admin-body .complete-btn .cb-spinner{display:none;width:18px;height:18px;border-radius:50%;border:2.5px solid #ffffff66;border-top-color:#fff;animation:cb-spin .8s linear infinite;flex:none}
+.admin-body .complete-btn[data-state=saving] .cb-spinner{display:inline-block}
+@keyframes cb-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.admin-body .complete-btn .cb-spinner{animation:none;border-top-color:#ffffff66;border-right-color:#fff}}
+.admin-body .complete-hint{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 2px 0;text-align:center}
+.admin-body .complete-hint kbd{font:600 10px var(--sans);padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#fff;color:var(--ink)}
+@media(hover:none){.admin-body .kbd-hint{display:none}}
+.admin-body .pos.is-saving .shelf,.admin-body .pos.is-saving .table-panel{opacity:.6;transition:opacity .15s}
+.admin-body .pos-msg .msg-action{margin-top:8px;min-height:40px}
+.admin-body .done-replay{font-size:12px;background:#eaf6f0;color:#155e39;border-radius:10px;padding:8px 12px;margin:8px 0 0}
+.admin-body .modal .box h2.eyebrow{margin:0 0 4px;font-size:11px}
+.admin-body .summary .summary-note{display:none}

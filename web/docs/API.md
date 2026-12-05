@@ -89,6 +89,8 @@ POST /api/v1/sales
   `Online`, `Shopee`). Leave it out for register sales; reports count a blank channel as `In store`.
 - **Retries are safe.** Generate one `client_ref` per sale and reuse it if the request times out. A repeat
   returns the original sale with `200` and `Idempotent-Replay: true`, so nothing is charged or deducted twice.
+  A retry must send the same sale: if the items, prices, discount, payment, cash received or channel changed,
+  the server answers `409` with the receipt it already recorded instead of returning a different sale.
 - `sale_date` (optional, not in the future) lets a register upload sales it queued while offline.
 
 Response `201`:

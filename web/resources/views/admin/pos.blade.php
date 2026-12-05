@@ -13,6 +13,8 @@
 <div class="pos" id="pos"
      data-search="{{ route('admin.pos.search') }}"
      data-sale="{{ route('admin.pos.sale') }}"
+     data-status="{{ route('admin.pos.status') }}"
+     data-staff="{{ auth('staff')->id() }}"
      data-tax="{{ $store['TaxRatePercent'] }}"
      data-currency="{{ config('pos.currency_symbol') }}"
      data-discount="{{ $canDiscount ? '1' : '0' }}">
@@ -103,7 +105,11 @@
             <div class="row"><span>Change due</span><strong id="change">–</strong></div>
         </div>
         <p class="pos-msg" id="checkout-msg" role="status"></p>
-        <button class="btn ok block" type="button" id="complete" style="margin-top: 14px; padding: 1em; font-size: 1.05rem">Complete sale</button>
+        <button class="btn ok block complete-btn" type="button" id="complete" data-state="empty" aria-describedby="complete-hint">
+            <span class="cb-spinner" aria-hidden="true"></span>
+            <span class="cb-text"><span class="cb-label" id="complete-label">Add items to check out</span><span class="cb-total" id="complete-total"></span></span>
+        </button>
+        <p class="complete-hint" id="complete-hint">Saved once, even if you tap twice or the connection drops. <span class="kbd-hint">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></p>
         <p class="muted summary-note" style="font-size:.8rem; margin-top:.8em">The server calculates the final total, tax and stock, exactly like the in-store register.</p>
     </div>
 </div>
@@ -115,11 +121,12 @@
     <button class="btn accent" type="button" id="open-checkout" aria-controls="checkout" aria-expanded="false" disabled>Checkout</button>
 </div>
 
-<div class="modal" id="done">
+<div class="modal" id="done" role="dialog" aria-modal="true" aria-labelledby="done-title" aria-describedby="done-detail">
     <div class="box">
-        <span class="eyebrow">Sale complete</span>
+        <h2 class="eyebrow" id="done-title">Sale complete</h2>
         <div class="big" id="done-total">–</div>
         <p id="done-detail" class="muted"></p>
+        <p id="done-replay" class="done-replay" hidden>This sale had already been saved, so it was not charged twice.</p>
         <div style="display:flex; gap:10px; justify-content:center; margin-top: 16px">
             <a class="btn ghost" id="done-receipt" href="#" target="_blank">Print receipt</a>
             <button class="btn accent" type="button" id="done-new">New sale</button>
@@ -129,5 +136,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=6"></script>
+<script src="{{ asset('js/pos.js') }}?v=7"></script>
 @endpush

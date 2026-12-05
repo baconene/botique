@@ -31,6 +31,7 @@
         ['msg', 'checkout-msg'].forEach((id) => {
             const m = $(id);
             if (!m || (id === 'checkout-msg' && !inDrawer)) return;
+            m.setAttribute('aria-live', kind === 'bad' ? 'assertive' : 'polite');
             m.textContent = text;
             m.className = 'pos-msg ' + (kind || '');
         });
@@ -165,6 +166,8 @@
             $('change').textContent = ch >= 0 ? money(ch) : 'Short ' + money(-ch);
             $('change').style.color = ch >= 0 ? 'var(--ok)' : 'var(--bad)';
         } else { $('change').textContent = money(0); $('change').style.color = ''; }
+        updateButton(total, count);
+        persist();
         return total;
     }
 
@@ -183,6 +186,7 @@
     document.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {
         channel = b.dataset.ch;
         pick('[data-ch]', b);
+        persist();
     }));
     document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
         const q = parseInt(b.dataset.q, 10);
@@ -309,9 +313,98 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCheckout(); });
     narrow.addEventListener('change', () => { if (!narrow.matches) closeCheckout(false); });
 
-    // ---------------- complete ----------------
+    // ---------------- saving a sale: once, and only once ----------------
+    // Each sale has one client_ref. It is kept with the cart in this tab's storage, so a double tap, a timeout,
+    // a lost connection or a page reload all ask the server about the SAME sale instead of ringing it up again.
+    const STORE = 'pos.sale.' + (root.dataset.staff || '');
+    let attempted = false;   // a request for this client_ref was sent and its outcome is unknown (or failed)
+    let saved = false;       // this client_ref is recorded; only "New sale" moves on
+    let lastFocus = null;
+
+    function persist() {
+        try {
+            if (saved || (!cart.length && !attempted)) { sessionStorage.removeItem(STORE); return; }
+            sessionStorage.setItem(STORE, JSON.stringify({ ref: clientRef, cart: cart, method: method, channel: channel,
+                disc: $('disc').value, tendered: $('tendered').value, attempted: attempted, at: Date.now() }));
+        } catch (e) { /* storage unavailable: retry protection still works while this page stays open */ }
+    }
+    function forget() { try { sessionStorage.removeItem(STORE); } catch (e) { /* ignore */ } }
+
+    function updateButton(total, count) {
+        const btn = $('complete');
+        const state = busy ? 'saving' : saved ? 'saved' : !count ? 'empty' : attempted ? 'retry' : 'ready';
+        btn.dataset.state = state;
+        btn.setAttribute('aria-busy', String(state === 'saving'));
+        // aria-disabled (not disabled) keeps keyboard focus on the button while it saves.
+        btn.setAttribute('aria-disabled', String(state === 'empty' || state === 'saving' || state === 'saved'));
+        $('complete-label').textContent = { empty: 'Add items to check out', ready: 'Complete sale', saving: 'Saving sale…', retry: 'Try again', saved: 'Sale saved' }[state];
+        $('complete-total').textContent = state === 'ready' || state === 'retry' ? money(total) : '';
+        $('open-checkout').setAttribute('aria-label', count ? 'Checkout, ' + count + (count === 1 ? ' item, ' : ' items, ') + money(total) : 'Checkout, no items yet');
+    }
+
+    // Nothing in the sale can change while it is being saved.
+    function setLocked(on) {
+        root.classList.toggle('is-saving', on);
+        root.querySelectorAll('#cart input, #cart button, [data-m], [data-ch], [data-q], #disc, #tendered, #scan, #scan-go, .pick, .shelf-cats button')
+            .forEach((el) => {
+                if (on) { el.dataset.wasDisabled = el.disabled ? '1' : ''; el.disabled = true; }
+                else if (el.dataset.wasDisabled !== '1') { el.disabled = false; }
+            });
+        $('new-sale').disabled = on;
+    }
+
+    function openDone() {
+        lastFocus = document.activeElement;
+        $('done').classList.add('show');
+        $('done-new').focus();
+    }
+    $('done').addEventListener('keydown', (e) => {   // keep keyboard focus inside the dialog
+        if (e.key !== 'Tab') return;
+        const first = $('done-receipt'), last = $('done-new');
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    function finish(s, receiptUrl, replayed) {
+        saved = true;
+        attempted = false;
+        forget();
+        $('done-total').textContent = money(cents(s.total));
+        $('done-detail').textContent = 'Receipt ' + s.code + ' · ' + (s.channel ? s.channel + ' · ' : '') + s.payment_method +
+            (s.payment_method === 'Cash' && cents(s.change_due) > 0 ? ' · Change due ' + money(cents(s.change_due)) : '');
+        $('done-receipt').href = receiptUrl;
+        $('done-replay').hidden = !replayed;
+        closeCheckout(false);
+        totals();
+        openDone();
+        say('Sale ' + s.code + ' saved.' + (replayed ? ' It had already been saved, so nothing was charged twice.' : ''), 'ok');
+    }
+
+    // The same client_ref was already saved with a different cart: say so, and let the cashier choose to start
+    // a fresh receipt for these items (a deliberate second sale, never an automatic one).
+    function conflict(message) {
+        say(message, 'bad');
+        ['msg', 'checkout-msg'].forEach((id) => {
+            const m = $(id);
+            if (!m || !m.textContent) return;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn small ghost msg-action';
+            b.textContent = 'Ring up these items as a new sale';
+            b.addEventListener('click', () => {
+                clientRef = newRef();
+                attempted = false;
+                totals();
+                say('New receipt started for these items. Press Complete sale when ready.', 'ok');
+                $('complete').focus();
+            });
+            m.appendChild(document.createTextNode(' '));
+            m.appendChild(b);
+        });
+    }
+
     async function complete() {
-        if (busy) return;
+        if (busy || saved || $('done').classList.contains('show')) return;
         if (!cart.length) { say('Add at least one item first.', 'bad'); return; }
         const payload = {
             client_ref: clientRef,
@@ -323,35 +416,38 @@
         const t = $('tendered').value.trim();
         if (method === 'Cash' && t) payload.amount_tendered = (cents(t) / 100).toFixed(2);
 
+        const retrying = attempted;
         busy = true;
-        $('complete').disabled = true;
-        say('Saving sale…');
+        attempted = true;          // from here until the server answers, the outcome is unknown
+        setLocked(true);
+        totals();                  // shows "Saving sale…" and stores the ref with the cart
+        say(retrying ? 'Trying again with the same sale…' : 'Saving sale…');
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 20000);
         try {
             const r = await fetch(root.dataset.sale, {
-                method: 'POST', credentials: 'same-origin',
+                method: 'POST', credentials: 'same-origin', signal: ctl.signal,
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
                 body: JSON.stringify(payload),
             });
             const body = await r.json().catch(() => ({}));
-            if (r.status === 401 || r.status === 419) { say('Your session ended. Sign in again.', 'bad'); return; }
-            if (!r.ok) {
+            if (r.status === 401 || r.status === 419) { say('Your session ended. Sign in again in another tab, then press Try again. This sale will not be charged twice.', 'bad'); return; }
+            if (r.status === 409) { conflict(body.message || 'This sale was already recorded with different items.'); return; }
+            if (r.status === 403 || r.status === 422) {
                 const first = body.errors ? Object.values(body.errors)[0][0] : null;
-                say(first || body.message || ('Sale not saved (HTTP ' + r.status + ').'), 'bad');
+                say(first || body.message || 'The sale was not saved. Check the cart and try again.', 'bad');
                 return;
             }
-            const s = body.data;
-            $('done-total').textContent = money(cents(s.total));
-            $('done-detail').textContent = 'Receipt ' + s.code + ' · ' + (s.channel ? s.channel + ' · ' : '') + s.payment_method +
-                (s.payment_method === 'Cash' && cents(s.change_due) > 0 ? ' · Change due ' + money(cents(s.change_due)) : '');
-            $('done-receipt').href = body.receipt_url;
-            closeCheckout(false);
-            $('done').classList.add('show');
-            say('Sale ' + s.code + ' saved.', 'ok');
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            finish(body.data, body.receipt_url, body.replayed === true);
         } catch (e) {
-            say('Could not reach the server. Your cart is kept; press Complete sale again (it will not be charged twice).', 'bad');
+            say((e.name === 'AbortError' ? 'The server is taking too long.' : 'Could not reach the server.') +
+                ' Your cart is kept. Press Try again: it will not be charged twice.', 'bad');
         } finally {
+            clearTimeout(timer);
             busy = false;
-            $('complete').disabled = false;
+            setLocked(false);
+            totals();
         }
     }
     $('complete').addEventListener('click', complete);
@@ -359,6 +455,9 @@
     function reset() {
         cart = [];
         clientRef = newRef();
+        saved = false;
+        attempted = false;
+        forget();
         $('disc').value = 0;
         $('tendered').value = '';
         $('done').classList.remove('show');
@@ -367,8 +466,43 @@
         if (!narrow.matches) $('scan').focus();
     }
     $('done-new').addEventListener('click', reset);
-    $('new-sale').addEventListener('click', () => { if (!cart.length || confirm('Clear this sale?')) reset(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'F12') { e.preventDefault(); complete(); } });
+    $('new-sale').addEventListener('click', () => {
+        if (!cart.length && !attempted) { reset(); return; }
+        const msg = attempted
+            ? 'The last attempt to save this sale may have gone through. Check Sales reports before ringing it up again.\n\nClear this sale anyway?'
+            : 'Clear this sale?';
+        if (confirm(msg)) reset();
+    });
+    // Ctrl + Enter (Cmd + Enter on a Mac) completes the sale. F12 is left to the browser.
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); complete(); }
+    });
 
-    render();
+    // After a reload: bring back the sale in progress, and if it was being saved, ask the server whether it went through.
+    async function restore() {
+        let st = null;
+        try { st = JSON.parse(sessionStorage.getItem(STORE) || 'null'); } catch (e) { st = null; }
+        if (!st || !st.ref || Date.now() - (st.at || 0) > 12 * 3600 * 1000) { forget(); render(); return; }
+        clientRef = st.ref;
+        cart = Array.isArray(st.cart) ? st.cart : [];
+        attempted = !!st.attempted;
+        $('disc').value = st.disc || 0;
+        $('tendered').value = st.tendered || '';
+        const mb = Array.from(document.querySelectorAll('[data-m]')).find((b) => b.dataset.m === st.method);
+        if (mb) mb.click();
+        const cb = Array.from(document.querySelectorAll('[data-ch]')).find((b) => b.dataset.ch === st.channel);
+        if (cb) cb.click();
+        render();
+        if (!attempted) { if (cart.length) say('Restored the sale in progress.'); return; }
+        say('Checking whether the last attempt went through…');
+        try {
+            const res = await getJson(root.dataset.status + '?ref=' + encodeURIComponent(clientRef));
+            if (res.recorded) finish(res.data, res.receipt_url, true);
+            else say('The last attempt did not go through. Your cart is restored: press Try again.', 'bad');
+        } catch (e) {
+            say('Could not check the last attempt. Press Try again: it will not be charged twice.', 'bad');
+        }
+    }
+
+    restore();
 })();

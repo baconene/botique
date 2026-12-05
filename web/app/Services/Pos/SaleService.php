@@ -47,7 +47,8 @@ class SaleService
      */
     public function create(Staff $staff, array $data): array
     {
-        if ($existing = $this->replay($data['client_ref'])) {
+        $fingerprint = self::fingerprint($data);
+        if ($existing = $this->replay($data['client_ref'], $fingerprint)) {
             return ['sale' => $existing, 'quantities' => [], 'replayed' => true];
         }
 
@@ -105,7 +106,7 @@ class SaleService
         $date = isset($data['sale_date']) ? Carbon::parse($data['sale_date'])->setTimezone(config('app.timezone')) : now();
 
         try {
-            return DB::transaction(function () use ($data, $lines, $t, $method, $tendered, $terminal, $cashier, $date, $staff, $discountPct, $taxRate) {
+            return DB::transaction(function () use ($data, $lines, $t, $method, $tendered, $terminal, $cashier, $date, $staff, $discountPct, $taxRate, $fingerprint) {
                 $number = $this->inventory->nextNumber('sale');
                 $sale = Sale::create([
                     'number' => $number,
@@ -143,6 +144,7 @@ class SaleService
                     'client_ref' => $data['client_ref'],
                     'sale_number' => $number,
                     'register_id' => $staff->id,   // column predates staff logins; holds the staff id
+                    'fingerprint' => $fingerprint,
                     'created_at' => now(),
                 ]);
 
@@ -150,7 +152,7 @@ class SaleService
             });
         } catch (QueryException $e) {
             // Two retries raced: the other one won, so return its sale.
-            if ($existing = $this->replay($data['client_ref'])) {
+            if ($existing = $this->replay($data['client_ref'], $fingerprint)) {
                 return ['sale' => $existing, 'quantities' => [], 'replayed' => true];
             }
             throw $e;
@@ -175,9 +177,47 @@ class SaleService
         });
     }
 
-    private function replay(string $clientRef): ?Sale
+    /**
+     * The sale already recorded for this client_ref, if any. A retry must ask for the same thing: if the
+     * items, prices, discount, payment or channel changed, it is refused (409) rather than answered with a
+     * different sale, so the cashier sees that the earlier attempt went through.
+     */
+    private function replay(string $clientRef, ?string $fingerprint = null): ?Sale
     {
-        $number = DB::table('pos_sale_requests')->where('client_ref', $clientRef)->value('sale_number');
+        $row = DB::table('pos_sale_requests')->where('client_ref', $clientRef)->first(['sale_number', 'fingerprint']);
+        if ($row === null) {
+            return null;
+        }
+        $sale = Sale::with('lines')->find($row->sale_number);
+        if ($sale && $fingerprint !== null && $row->fingerprint !== null && ! hash_equals($row->fingerprint, $fingerprint)) {
+            throw new ConflictHttpException("This sale was already recorded as {$sale->code} (".config('pos.currency_symbol').Money::format(Money::toCents($sale->total))."), with different items or payment. "
+                .'Check that receipt; to ring up these items as well, start a new sale.');
+        }
+
+        return $sale;
+    }
+
+    /** What a sale request asks for, independent of key order and number formatting ("10" = "10.00"). */
+    public static function fingerprint(array $data): string
+    {
+        $lines = array_map(fn ($l) => [
+            (string) ($l['product_id'] ?? ''), (string) ($l['name'] ?? ''), (int) ($l['quantity'] ?? 0),
+            isset($l['unit_price']) && $l['unit_price'] !== '' ? Money::toCents($l['unit_price']) : null,
+        ], $data['lines'] ?? []);
+
+        return hash('sha256', json_encode([
+            (string) ($data['payment_method'] ?? ''),
+            (string) ($data['channel'] ?? ''),
+            Money::scaled((string) ($data['discount_percent'] ?? '0'), 2),
+            isset($data['amount_tendered']) && $data['amount_tendered'] !== '' ? Money::toCents($data['amount_tendered']) : null,
+            $lines,
+        ]));
+    }
+
+    /** Whether a client_ref was recorded by this staff member, and as which sale (for a POS that reloaded mid-save). */
+    public function status(Staff $staff, string $clientRef): ?Sale
+    {
+        $number = DB::table('pos_sale_requests')->where('client_ref', $clientRef)->where('register_id', $staff->id)->value('sale_number');
 
         return $number === null ? null : Sale::with('lines')->find($number);
     }
