@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pos\Product;
+use App\Models\Pos\Sale;
+use App\Services\Pos\CheckoutOptions;
 use App\Services\Pos\ProductImages;
 use App\Services\Pos\ProductService;
 use App\Services\Pos\ReferenceData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -121,5 +124,47 @@ class InventoryController extends Controller
     private function categories()
     {
         return app(ReferenceData::class)->options('category');
+    }
+
+    /** Movement reasons as staff read them. */
+    public const REASONS = [
+        'sale' => 'Sold', 'refund' => 'Refunded, back in stock', 'received' => 'Received', 'adjustment' => 'Adjusted',
+        'web adjust' => 'Adjusted', 'edit' => 'Count edited', 'new item' => 'Opening stock',
+    ];
+
+    /** Product details for the inventory drawer: the item, its stock in / out history and where it sold. */
+    public function details(Product $product): View
+    {
+        $product->load('image');
+        $moves = DB::table('stock_movements')->where('product_id', $product->id);
+        $history = (clone $moves)->orderByDesc('created')->orderByDesc('id')->limit(50)->get();
+        $codes = $history->whereIn('reason', ['sale', 'refund'])->pluck('reference')->filter()->unique();
+        $numbers = $codes->map(fn ($c) => Sale::numberFromCode($c))->filter()->values();
+        $channelOf = $numbers->isEmpty() ? collect() : Sale::whereIn('number', $numbers->all())->pluck('channel', 'number');
+
+        // Where it sold: units on receipts that were not refunded, by sales channel (blank = In store, the registers).
+        $byChannel = DB::table('sale_lines')->join('sales', 'sales.number', '=', 'sale_lines.sale_number')
+            ->where('sale_lines.product_id', $product->id)->where('sales.refunded', false)
+            ->selectRaw('sales.channel as channel, SUM(sale_lines.quantity) as units, SUM(sale_lines.quantity * sale_lines.unit_price) as revenue, MAX(sales.sale_date) as last_sold')
+            ->groupBy('sales.channel')->get()
+            ->groupBy(fn ($r) => CheckoutOptions::label($r->channel))
+            ->map(fn ($rows, $name) => (object) ['channel' => $name, 'units' => (int) $rows->sum('units'), 'revenue' => (float) $rows->sum('revenue'), 'last_sold' => $rows->max('last_sold')])
+            ->sortByDesc('units')->values();
+
+        return view('admin.inventory.details', [
+            'product' => $product,
+            'history' => $history->map(function ($m) use ($channelOf) {
+                $n = in_array($m->reason, ['sale', 'refund'], true) ? Sale::numberFromCode((string) $m->reference) : null;
+                $m->label = self::REASONS[$m->reason] ?? ucfirst((string) $m->reason);
+                $m->sale_code = $n ? (string) $m->reference : null;
+                $m->channel = $n !== null && $channelOf->has($n) ? CheckoutOptions::label($channelOf[$n]) : null;
+
+                return $m;
+            }),
+            'moves' => (clone $moves)->count(),
+            'stockIn' => (int) (clone $moves)->where('change_qty', '>', 0)->sum('change_qty'),
+            'stockOut' => (int) -(clone $moves)->where('change_qty', '<', 0)->sum('change_qty'),
+            'byChannel' => $byChannel,
+        ]);
     }
 }

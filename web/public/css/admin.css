@@ -438,3 +438,57 @@ meter::-moz-meter-bar{background:#9a82b3}
 .admin-body .done-replay{font-size:12px;background:#eaf6f0;color:#155e39;border-radius:10px;padding:8px 12px;margin:8px 0 0}
 .admin-body .modal .box h2.eyebrow{margin:0 0 4px;font-size:11px}
 .admin-body .summary .summary-note{display:none}
+
+/* ---------- Inventory: clickable rows and the product details drawer ---------- */
+.admin-body table.data.inv-list .inv-row{cursor:pointer}
+.admin-body table.data.inv-list .inv-row:hover td{background:#f6f2f9}
+.admin-body .inv-name{color:var(--ink);text-decoration:underline;text-decoration-color:#d8cde2;text-underline-offset:3px}
+.admin-body .inv-name:hover{color:var(--accent);text-decoration-color:currentColor}
+.admin-body .pd-hero{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
+.admin-body .pd-thumb{width:84px;height:104px}
+.admin-body .pd-id{display:flex;flex-direction:column;gap:3px;min-width:0}
+.admin-body .pd-id strong{font:600 19px/1.25 var(--serif);overflow-wrap:anywhere}
+.admin-body .pd-id span{font-size:12px}
+.admin-body .pd-id code{font-size:11px;color:var(--muted)}
+.admin-body .pd-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 18px}
+.admin-body .pd-flow>div{background:#faf8fc;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.admin-body .pd-flow span{font-size:10px;color:var(--muted)}
+.admin-body .pd-flow strong{font-size:17px}
+.admin-body .pd-in{color:var(--ok)}
+.admin-body .pd-out{color:var(--bad)}
+.admin-body .pd-channels{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:10px}
+.admin-body .pd-channels li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:13px}
+.admin-body .pd-ch-name{font-weight:600}
+.admin-body .pd-ch-units{text-align:right;font-weight:600;white-space:nowrap}
+.admin-body .pd-channels small{display:block;font-weight:400;font-size:10px;color:var(--muted);margin-top:2px}
+.admin-body .pd-note{font-size:11px;color:var(--muted);line-height:1.5;margin:6px 0 16px}
+.admin-body .pd-empty{font-size:12px;margin:0 0 16px}
+.admin-body .pd-history{list-style:none;margin:0;padding:0}
+.admin-body .pd-history li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.admin-body .pd-qty{font-size:15px;text-align:right;padding-top:1px}
+.admin-body .pd-what{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.admin-body .pd-what small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.admin-body .pd-what a{font-weight:600}
+.admin-body .pd-ch{margin-left:6px;font-size:10px;padding:2px 8px;vertical-align:1px}
+.admin-body .pd-notes{font-size:13px;line-height:1.55;white-space:pre-line;margin:0 0 10px}
+.admin-body .pd-actions{display:grid;gap:10px;margin-top:8px;position:sticky;bottom:-24px;background:#fff;padding:12px 0 4px;border-top:1px solid var(--line)}
+.admin-body .pd-adjust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.admin-body .pd-adjust input{min-height:46px;font-size:16px;width:100%}
+.admin-body .pd-actions .btn{min-height:46px;justify-content:center}
+
+/* ---------- Sales per channel / Products by channel ---------- */
+.admin-body .ch-split{display:flex;height:14px;border-radius:8px;overflow:hidden;background:#efeaf4;margin:4px 0 14px;gap:2px}
+.admin-body .ch-split span{display:block;height:100%;min-width:3px}
+.admin-body .ch-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0;flex:none}
+.admin-body table.data.ch-table td:first-child{font-weight:600;white-space:nowrap}
+.admin-body .pc-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 28px}
+.admin-body .pc-list li{padding:12px 0;border-bottom:1px solid var(--line)}
+.admin-body .pc-head{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px}
+.admin-body .pc-name{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.admin-body .pc-name small{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:2px}
+.admin-body .pc-head strong{white-space:nowrap}
+.admin-body .pc-split{height:8px;margin:0 0 8px}
+.admin-body .pc-chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:11px;color:#4f485c}
+.admin-body .pc-chips span{display:inline-flex;align-items:center}
+.admin-body .pc-chips .ch-dot{width:8px;height:8px;margin-right:6px}
+.admin-body table.data tfoot th,.admin-body table.data tfoot td{background:#faf8fc;border-top:1px solid var(--line);border-bottom:0;font:600 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink);padding:14px 10px}

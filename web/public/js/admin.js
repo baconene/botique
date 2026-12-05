@@ -85,7 +85,7 @@
             } catch (e) {
                 if (mine !== request) return;
                 title.textContent = 'Details';
-                body.innerHTML = '<p class="empty-note">Could not load this receipt. Check the connection and try again.</p>';
+                body.innerHTML = '<p class="empty-note">Could not load these details. Check the connection and try again.</p>';
             } finally {
                 if (mine === request) body.classList.remove('loading');
             }
@@ -93,6 +93,8 @@
         document.addEventListener('click', (event) => {
             const link = event.target.closest('[data-detail-url]');
             if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+            // A tap on the row opens details, but its own controls (stock change, buttons, menus) keep working.
+            if (link.tagName === 'TR' && event.target.closest('input, button, select, textarea, label, summary, details, form, a')) return;
             event.preventDefault();
             open(link.dataset.detailUrl, link.tagName === 'A' ? link : link.querySelector('a') || link);
         });

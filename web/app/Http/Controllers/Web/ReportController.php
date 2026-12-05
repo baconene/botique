@@ -25,6 +25,13 @@ class ReportController extends Controller
         if ($to->lt($from) || $from->diffInDays($to) > 365) {
             throw ValidationException::withMessages(['to' => 'Choose an end date after the start, within a 366-day range.']);
         }
+
+        return view('admin.reports.sales', $this->salesData($from, $to));
+    }
+
+    /** Everything the Sales report shows for a date range (days in shop time, both inclusive). */
+    private function salesData(Carbon $from, Carbon $to): array
+    {
         $range = Sale::where('sale_date', '>=', $from)->where('sale_date', '<', $to->copy()->addDay());
         $completed = (clone $range)->where('refunded', false);
         $totals = (clone $completed)->selectRaw('COUNT(*) as orders, COALESCE(SUM(total),0) as total, COALESCE(SUM(tax),0) as tax, COALESCE(SUM(discount_amount),0) as discounts')->first();
@@ -36,15 +43,39 @@ class ReportController extends Controller
             ->groupBy(fn ($r) => CheckoutOptions::label($r->channel))
             ->map(fn ($rows, $name) => (object) ['channel' => $name, 'orders' => $rows->sum('orders'), 'total' => $rows->sum(fn ($r) => (float) $r->total)])
             ->sortByDesc('total')->values();
-        $top = DB::table('sale_lines')->join('sales', 'sales.number', '=', 'sale_lines.sale_number')
+        // Items on paid receipts in the period, with the receipt's sales channel (blank = In store, the registers).
+        $lines = DB::table('sale_lines')->join('sales', 'sales.number', '=', 'sale_lines.sale_number')
             ->where('sales.sale_date', '>=', $from)->where('sales.sale_date', '<', $to->copy()->addDay())->where('sales.refunded', false)
-            ->selectRaw('sale_lines.name, SUM(sale_lines.quantity) as units')->groupBy('sale_lines.name')->orderByDesc('units')->limit(5)->get();
+            ->get(['sales.channel', 'sale_lines.product_id', 'sale_lines.name', 'sale_lines.size', 'sale_lines.color', 'sale_lines.quantity', 'sale_lines.unit_price'])
+            ->each(fn ($l) => $l->channel = CheckoutOptions::label($l->channel));
+        $itemsByChannel = $lines->groupBy('channel')->map(fn ($rows) => (int) $rows->sum('quantity'));
+        $channels = $channels->map(function ($c) use ($itemsByChannel, $totals) {
+            $c->items = $itemsByChannel[$c->channel] ?? 0;
+            $c->share = (float) $totals->total > 0 ? $c->total / (float) $totals->total * 100 : 0.0;
 
-        return view('admin.reports.sales', [
+            return $c;
+        });
+        // Top products by units, each split by the channels it sold through.
+        $top = $lines->groupBy(fn ($l) => $l->product_id !== '' ? $l->product_id : 'custom:'.mb_strtolower($l->name))
+            ->map(function ($rows) use ($channels) {
+                $first = $rows->first();
+                $split = $rows->groupBy('channel')->map(fn ($r) => (int) $r->sum('quantity'));
+
+                return (object) [
+                    'name' => $first->name !== '' ? $first->name : 'Item',
+                    'variant' => trim($first->size.' / '.$first->color, ' /'),
+                    'units' => (int) $rows->sum('quantity'),
+                    'revenue' => (float) $rows->sum(fn ($l) => $l->unit_price * $l->quantity),
+                    // in the same order as the channel list, so colours match
+                    'channels' => $channels->pluck('channel')->filter(fn ($c) => isset($split[$c]))->mapWithKeys(fn ($c) => [$c => $split[$c]])->all(),
+                ];
+            })->sortBy([['units', 'desc'], ['revenue', 'desc']])->take(10)->values();
+
+        return [
             'from' => $from->toDateString(), 'to' => $to->toDateString(),
             'totals' => $totals, 'refunds' => $refunds, 'daily' => $daily, 'payments' => $payments, 'channels' => $channels, 'top' => $top,
             'sales' => $range->orderByDesc('sale_date')->paginate(25)->withQueryString(),
-        ]);
+        ];
     }
 
     public function inventory(Request $request): View

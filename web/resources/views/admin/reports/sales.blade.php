@@ -17,15 +17,42 @@
 <div class="stat"><span>Discounts</span><strong>{{ $L::money($totals->discounts) }}</strong></div>
 <div class="stat"><span>Refunded receipts</span><strong>{{ $L::money($refunds) }}</strong></div>
 </div>
+
+{{-- Where sales came from. Colours follow the channel order here and in "Products by channel". --}}
+@php($palette = ['#6d3f6b', '#58aeb2', '#d29a5b', '#b48bb0', '#7f9a5b', '#c96f7a', '#4f6d8f', '#a8875c'])
+@php($colorOf = $channels->pluck('channel')->values()->mapWithKeys(fn ($c, $i) => [$c => $palette[$i % count($palette)]]))
+<section class="panel section-space" id="channels" aria-labelledby="channels-title">
+<div class="section-heading"><h2 id="channels-title">Sales per channel</h2><span class="badge">Completed · incl. tax</span></div>
+@if($channels->isEmpty())<p class="empty-note">Channel totals will appear after your first sale.</p>@else
+<div class="ch-split" role="img" aria-label="Share of sales by channel: {{ $channels->map(fn ($c) => $c->channel.' '.round($c->share).'%')->implode(', ') }}">@foreach($channels as $c)<span style="width: {{ max(0.5, round($c->share, 2)) }}%; background: {{ $colorOf[$c->channel] }}" title="{{ $c->channel }}: {{ round($c->share) }}%"></span>@endforeach</div>
+<div class="table-scroll" role="region" aria-label="Sales per channel"><table class="data keep-table ch-table"><thead><tr><th>Channel</th><th class="num">Receipts</th><th class="num">Items</th><th class="num">Sales</th><th class="num">Share</th></tr></thead><tbody>
+@foreach($channels as $c)<tr><td><span class="ch-dot" style="background: {{ $colorOf[$c->channel] }}" aria-hidden="true"></span>{{ $c->channel }}</td><td class="num">{{ $c->orders }}</td><td class="num">{{ $c->items }}</td><td class="num"><strong>{{ $L::money($c->total) }}</strong></td><td class="num">{{ round($c->share) }}%</td></tr>@endforeach
+</tbody><tfoot><tr><th>Total</th><td class="num">{{ $channels->sum('orders') }}</td><td class="num">{{ $channels->sum('items') }}</td><td class="num"><strong>{{ $L::money($totals->total) }}</strong></td><td class="num">100%</td></tr></tfoot></table></div>
+<p class="report-note">Where the customer bought. Register sales have no channel and count as In store. Refunded receipts are left out.</p>
+@endif
+</section>
 <div class="two-col section-space">
 <section class="panel"><div class="section-heading"><h2>Sales by day</h2><span class="badge">Completed</span></div>
 @if($daily->isEmpty())<p class="empty-note">No completed sales in this period. Try another date range.</p>@else
 <div class="rank-list scroll-chart">@foreach($daily as $day)<div class="rank-row"><span>{{ $day->day }}</span><meter min="0" max="{{ max(1,$daily->max('total')) }}" value="{{ $day->total }}" aria-label="Sales on {{ $day->day }}"></meter><strong>{{ $L::money($day->total) }}</strong></div>@endforeach</div>
 @endif</section>
 <section class="panel"><h2>Payment mix</h2><div class="rank-list">@forelse($payments as $payment)<div class="rank-row"><span>{{ $payment->payment_method }}<small>{{ $payment->orders }} receipts</small></span><meter min="0" max="{{ max(1,$totals->total) }}" value="{{ $payment->total }}" aria-label="{{ $payment->payment_method }} sales"></meter><strong>{{ $L::money($payment->total) }}</strong></div>@empty<p class="empty-note">Payment totals will appear after your first sale.</p>@endforelse</div>
-<h3 class="section-space">Sales by channel</h3><div class="rank-list">@forelse($channels as $row)<div class="rank-row"><span>{{ $row->channel }}<small>{{ $row->orders }} receipts</small></span><meter min="0" max="{{ max(1,$totals->total) }}" value="{{ $row->total }}" aria-label="{{ $row->channel }} sales"></meter><strong>{{ $L::money($row->total) }}</strong></div>@empty<p class="empty-note">Channel totals will appear after your first sale.</p>@endforelse</div>
-<h3 class="section-space">Most purchased</h3>@forelse($top as $item)<div class="list-row"><span>{{ $item->name }}</span><strong>{{ $item->units }} units</strong></div>@empty<p class="muted">No items sold in this period.</p>@endforelse
 </section></div>
+<section class="panel section-space" id="product-channels" aria-labelledby="pc-title">
+<div class="section-heading"><h2 id="pc-title">Products by channel</h2><span class="badge">Top {{ $top->count() }} by units</span></div>
+@if($top->isEmpty())<p class="empty-note">No items sold in this period.</p>@else
+<ol class="pc-list">
+@foreach($top as $item)
+<li>
+<div class="pc-head"><span class="pc-name">{{ $item->name }}@if($item->variant !== '')<small>{{ $item->variant }}</small>@endif</span><strong>{{ $item->units }} {{ $item->units === 1 ? 'unit' : 'units' }}</strong></div>
+<div class="ch-split pc-split" aria-hidden="true">@foreach($item->channels as $ch => $u)<span style="width: {{ round($u / max(1, $item->units) * 100, 2) }}%; background: {{ $colorOf[$ch] ?? '#9a82b3' }}"></span>@endforeach</div>
+<p class="pc-chips">@foreach($item->channels as $ch => $u)<span><i class="ch-dot" style="background: {{ $colorOf[$ch] ?? '#9a82b3' }}" aria-hidden="true"></i>{{ $ch }} {{ $u }}</span>@endforeach</p>
+</li>
+@endforeach
+</ol>
+<p class="report-note">Units on completed receipts in this period, split by where the customer bought.</p>
+@endif
+</section>
 <section class="panel" id="ledger"><div class="section-heading"><h2>Sales ledger</h2><span class="badge">{{ $sales->total() }} receipts</span></div>
 <p class="report-note">Choose a receipt to see what was bought, how it was paid and who recorded it.</p>
 <div class="table-scroll" role="region" aria-label="Sales ledger"><table class="data ledger keep-table"><thead><tr><th>Receipt</th><th class="hide-narrow">Payment</th><th>Status</th><th class="num">Total</th><th><span class="visually-hidden">Details</span></th></tr></thead><tbody>

@@ -39,12 +39,13 @@
         <tbody>
         @forelse ($products as $p)
             @php($stock = $p->quantity <= 0 ? 'bad' : ($p->quantity <= $p->reorder_level ? 'warn' : 'ok'))
-            <tr>
+            @php($detail = route('admin.inventory.details', $p))
+            <tr class="inv-row" data-detail-url="{{ $detail }}">
                 <td class="c-code"><code>{{ $p->barcode }}</code></td>
                 <td class="c-item">
                     <div class="item-cell">
                         <div class="thumb">@include('partials.art', ['category' => $p->category, 'color' => $p->color, 'image' => $p->imageUrl(), 'width' => 120, 'alt' => $p->name])</div>
-                        <div><strong>{{ $p->name }}</strong>@if ($p->brand)<span class="c-brand muted">{{ $p->brand }}</span>@endif</div>
+                        <div><a class="inv-name" href="{{ $detail }}" data-detail-url="{{ $detail }}" aria-label="{{ $p->name }}{{ trim(' '.$p->size.' '.$p->color) }}: stock history and details"><strong>{{ $p->name }}</strong></a>@if ($p->brand)<span class="c-brand muted">{{ $p->brand }}</span>@endif</div>
                     </div>
                 </td>
                 <td class="c-cat">{{ $p->category ?: '—' }}</td>
@@ -94,4 +95,5 @@
         @if ($products->nextPageUrl())<a href="{{ $products->nextPageUrl() }}">Next &rarr;</a>@endif
     </div>
 @endif
+@include('admin.reports.detail-drawer')
 @endsection

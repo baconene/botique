@@ -50,6 +50,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
     Route::get('pos/receipt/{code}', [PosController::class, 'receipt'])->middleware('pos.can:sell,sales.view,refund')->name('pos.receipt');
 
     Route::get('inventory', [InventoryController::class, 'index'])->middleware('pos.can:inventory.view,inventory.edit,stock.adjust')->name('inventory.index');
+    Route::get('inventory/{product}/details', [InventoryController::class, 'details'])->middleware('pos.can:inventory.view,inventory.edit,stock.adjust')->name('inventory.details');
     Route::middleware('pos.can:inventory.edit')->group(function () {
         Route::get('inventory/create', [InventoryController::class, 'create'])->name('inventory.create');
         Route::post('inventory', [InventoryController::class, 'store'])->name('inventory.store');
