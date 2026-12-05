@@ -57,7 +57,7 @@
         if (!items.length) { hideResults(); return; }
         box.innerHTML = items.map((it, i) =>
             '<button type="button" data-i="' + i + '"><span><strong>' + esc(it.name) + '</strong> ' +
-            '<span class="muted">' + esc([it.size, it.color].filter(Boolean).join(' / ')) + ' · ' + esc(it.barcode) + '</span></span>' +
+            '<span class="muted">' + esc([it.size, it.color].filter(Boolean).join(' / ')) + '</span></span>' +
             '<span>' + money(cents(it.price)) + ' <span class="badge ' + (it.quantity > 0 ? 'ok' : 'bad') + '">' + it.quantity + '</span></span></button>'
         ).join('');
         box.classList.add('show');
@@ -100,7 +100,7 @@
             body.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding: 28px">No items yet.</td></tr>';
         } else {
             body.innerHTML = cart.map((l, i) =>
-                '<tr><td><strong>' + esc(l.name) + '</strong><br><span class="muted" style="font-size:.8rem">' + esc(l.barcode) + '</span></td>' +
+                '<tr><td><strong>' + esc(l.name) + '</strong></td>' +
                 '<td>' + esc([l.size, l.color].filter(Boolean).join(' / ') || '—') + '</td>' +
                 '<td class="num">' + (canDiscount
                     ? '<input data-price="' + i + '" value="' + (l.price / 100).toFixed(2) + '" inputmode="decimal">'

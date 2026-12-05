@@ -2,9 +2,9 @@
 @section('title', 'Point of sale')
 
 @section('content')
-<div class="page-head">
+<div class="page-head pos-page-head">
     <div>
-        <span class="eyebrow">Web register · {{ auth('staff')->user()->cashierName() }}</span>
+        <span class="eyebrow">Register · {{ auth('staff')->user()->cashierName() }}</span>
         <h1>Point of sale</h1>
     </div>
     <button class="btn ghost small" type="button" id="new-sale">New sale</button>
@@ -19,12 +19,12 @@
     <div>
         <div class="panel">
             <div class="pos-scan">
-                <input id="scan" type="search" autocomplete="off" autofocus
-                       placeholder="Scan a barcode or type an item name, then press Enter">
-                <button class="btn" type="button" id="scan-go">Add</button>
+                <input id="scan" type="search" autocomplete="off" enterkeyhint="search" aria-label="Find an item"
+                       placeholder="Find an item…">
+                <button class="btn" type="button" id="scan-go">Find</button>
             </div>
             <div class="results" id="results"></div>
-            <div class="pos-msg" id="msg">Bluetooth and USB scanners work here: scan into the box above.</div>
+            <div class="pos-msg" id="msg" role="status"></div>
         </div>
         <div class="panel table-panel" style="margin-top: 16px; padding: 0">
             <table class="data cart">
@@ -80,5 +80,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=1"></script>
+<script src="{{ asset('js/pos.js') }}?v=2"></script>
 @endpush
