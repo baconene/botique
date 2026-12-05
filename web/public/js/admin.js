@@ -111,5 +111,20 @@
             }
         });
     }
+    // Delete all data: the button unlocks once the phrase and a password are typed, then asks once more.
+    const resetForm = document.getElementById('reset-form');
+    if (resetForm) {
+        const button = document.getElementById('reset-submit');
+        const ready = () => document.getElementById('reset-confirm').value.trim() === button.dataset.phrase && document.getElementById('reset-password').value !== '';
+        const sync = () => button.setAttribute('aria-disabled', String(!ready()));
+        resetForm.addEventListener('input', sync);
+        sync();
+        resetForm.addEventListener('submit', (event) => {
+            if (!ready()) { event.preventDefault(); document.getElementById(document.getElementById('reset-confirm').value.trim() === button.dataset.phrase ? 'reset-password' : 'reset-confirm').focus(); return; }
+            if (!confirm('Delete all items, sales and stock history now? Staff accounts are kept. This cannot be undone.')) { event.preventDefault(); return; }
+            button.setAttribute('aria-disabled', 'true');
+            button.textContent = 'Deleting…';
+        });
+    }
     document.querySelectorAll('.print-report').forEach(button => button.addEventListener('click', () => window.print()));
 })();

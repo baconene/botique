@@ -5,6 +5,7 @@
 <nav class="section-tabs" aria-label="Settings sections">
 @if($canStore)<a href="#store-details">Store details</a><a href="#checkout">Checkout</a><a href="#catalogue">Catalogue lists</a>@endif
 @if($canUsers)<a href="#user-types">User types</a><a href="#team">Staff accounts</a>@endif
+@if($dataCounts)<a href="#delete-data">Delete data</a>@endif
 </nav>
 @if($canStore)
 <section class="panel section-space" id="store-details">
@@ -90,6 +91,34 @@
 </form></details>
 @endforeach
 </div></section>
+@endif
+@if($dataCounts)
+@php($re = $errors->getBag('reset'))
+<section class="panel section-space danger-zone" id="delete-data" aria-labelledby="delete-data-title">
+<div class="section-heading"><div><span class="eyebrow">Admin only</span><h2 id="delete-data-title">Delete all data</h2></div><span class="badge bad">Cannot be undone</span></div>
+<p>Start over with an empty shop. This permanently deletes:</p>
+<ul class="dz-list">
+<li><strong>{{ number_format($dataCounts['products']) }}</strong> items ({{ number_format($dataCounts['units']) }} units in stock) and {{ number_format($dataCounts['photos']) }} item photos</li>
+<li><strong>{{ number_format($dataCounts['sales']) }}</strong> sales and receipts, including refunds</li>
+<li><strong>{{ number_format($dataCounts['movements']) }}</strong> stock changes (stock in and out history)</li>
+</ul>
+<p class="muted">Kept: staff accounts, user types and sign-ins. Receipt and barcode numbers continue from where they are, so old receipts and labels never match new ones. Registers drop the deleted items the next time they sync.</p>
+@if($lastReset)<p class="muted">Last deleted {{ \Illuminate\Support\Carbon::parse($lastReset['at'])->timezone(config('app.timezone'))->format('M j, Y g:i A') }} by {{ $lastReset['by'] }}.</p>@endif
+<p><a class="btn ghost" href="{{ route('admin.settings.data.backup') }}">Download a backup first</a> <small class="muted">A JSON file of items, sales, stock history and settings. Photo files are not included.</small></p>
+<form method="post" action="{{ route('admin.settings.data.reset') }}" class="dz-form" id="reset-form" novalidate>
+@csrf
+<label class="dz-check"><input type="checkbox" name="reset_settings" value="1" @checked(old('reset_settings'))> Also reset store settings (store details, tax, receipt text, checkout and catalogue lists) to their defaults</label>
+<div class="dz-grid">
+<div class="field"><label for="reset-confirm">Type <strong>{{ \App\Http\Controllers\Web\SettingsController::RESET_PHRASE }}</strong> to confirm</label>
+<input id="reset-confirm" name="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="reset-confirm-error" @if($re->has('confirm')) aria-invalid="true" @endif>
+@if($re->has('confirm'))<small class="field-error" id="reset-confirm-error">{{ $re->first('confirm') }}</small>@endif</div>
+<div class="field"><label for="reset-password">Your password</label>
+<input id="reset-password" name="password" type="password" autocomplete="current-password" required aria-describedby="reset-password-error" @if($re->has('password')) aria-invalid="true" @endif>
+@if($re->has('password'))<small class="field-error" id="reset-password-error">{{ $re->first('password') }}</small>@endif</div>
+</div>
+<button class="btn danger dz-button" type="submit" id="reset-submit" data-phrase="{{ \App\Http\Controllers\Web\SettingsController::RESET_PHRASE }}" aria-disabled="true">Delete all data</button>
+</form>
+</section>
 @endif
 <section class="panel section-space"><h3>Managed elsewhere</h3><p class="muted">Product prices, stock and reorder levels are managed in Inventory. Currency and timezone are deployment settings. Scanner and printer preferences stay on each register.</p></section>
 @endsection

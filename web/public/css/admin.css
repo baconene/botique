@@ -492,3 +492,19 @@ meter::-moz-meter-bar{background:#9a82b3}
 .admin-body .pc-chips span{display:inline-flex;align-items:center}
 .admin-body .pc-chips .ch-dot{width:8px;height:8px;margin-right:6px}
 .admin-body table.data tfoot th,.admin-body table.data tfoot td{background:#faf8fc;border-top:1px solid var(--line);border-bottom:0;font:600 12px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink);padding:14px 10px}
+
+/* ---------- Settings: delete all data ---------- */
+.admin-body .danger-zone{border-color:#efc7c2;background:#fffafa}
+.admin-body .danger-zone p{font-size:13px;line-height:1.6}
+.admin-body .dz-list{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;font-size:13px}
+.admin-body .dz-form{margin-top:16px;padding-top:16px;border-top:1px solid #f0d9d6;display:grid;gap:14px}
+.admin-body .dz-check{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13px;line-height:1.5;cursor:pointer}
+.admin-body .dz-check input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--bad)}
+.admin-body .dz-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-body .dz-grid .field{margin:0}
+.admin-body .dz-grid input{font-size:16px}
+.admin-body .field-error{display:block;color:var(--bad);font-size:12px;margin-top:4px}
+.admin-body input[aria-invalid=true]{border-color:var(--bad)}
+.admin-body .dz-button{justify-self:start;min-height:48px;padding:0 22px}
+.admin-body .dz-button[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){.admin-body .dz-grid{grid-template-columns:1fr}.admin-body .dz-button{justify-self:stretch}}

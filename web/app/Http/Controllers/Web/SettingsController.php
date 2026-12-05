@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Pos\Staff;
 use App\Models\Pos\StaffRole;
 use App\Services\Pos\CheckoutOptions;
+use App\Services\Pos\DataReset;
+use App\Services\Pos\PasswordHasher;
 use App\Services\Pos\Permissions;
 use App\Services\Pos\PosSettings;
 use App\Services\Pos\ReferenceData;
@@ -15,12 +17,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request, PosSettings $settings, ReferenceData $references, CheckoutOptions $checkout): View
+    public function index(Request $request, PosSettings $settings, ReferenceData $references, CheckoutOptions $checkout, DataReset $reset): View
     {
+        $isAdmin = $request->user()->isAdmin();
         $canStore = $request->user()->hasPermission('settings.manage');
         $canUsers = $request->user()->hasPermission('users.manage');
 
@@ -32,6 +36,8 @@ class SettingsController extends Controller
             'roles' => $canUsers ? StaffRole::withCount('staff')->orderBy('id')->get() : collect(),
             'users' => $canUsers ? Staff::with('role')->orderBy('username')->get() : collect(),
             'permissions' => Permissions::ALL,
+            'dataCounts' => $isAdmin ? $reset->counts() : null,   // "Delete all data" is shown to Admins only
+            'lastReset' => $isAdmin ? $reset->lastReset() : null,
         ]);
     }
 
@@ -105,5 +111,45 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', 'Staff account saved.');
+    }
+
+    /** The phrase an admin types to confirm deleting all data. */
+    public const RESET_PHRASE = 'DELETE';
+
+    /** JSON copy of everything "Delete all data" removes (Admin only). */
+    public function dataBackup(Request $request, DataReset $reset): StreamedResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403, 'Only an Admin can download a full backup.');
+
+        return response()->streamDownload(function () use ($reset) {
+            echo json_encode($reset->backup(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }, 'boutique-backup-'.now()->format('Y-m-d-His').'.json', ['Content-Type' => 'application/json']);
+    }
+
+    /** Deletes items, stock history and sales; keeps staff accounts and user types (Admin, password, typed phrase). */
+    public function dataReset(Request $request, DataReset $reset): RedirectResponse
+    {
+        $me = $request->user();
+        abort_unless($me->isAdmin(), 403, 'Only an Admin can delete all data.');
+        $v = $request->validate([
+            'password' => ['required', 'string'],
+            'confirm' => ['required', 'string'],
+            'reset_settings' => ['nullable', 'boolean'],
+        ]);
+        $errors = [];
+        if (! PasswordHasher::verify($v['password'], $me->password_hash)) {
+            $errors['password'] = 'That password is not correct. Nothing was deleted.';
+        }
+        if (trim($v['confirm']) !== self::RESET_PHRASE) {
+            $errors['confirm'] = 'Type '.self::RESET_PHRASE.' in capital letters to confirm. Nothing was deleted.';
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors)->errorBag('reset')->redirectTo(route('admin.settings').'#delete-data');
+        }
+
+        $n = $reset->run($me, (bool) ($v['reset_settings'] ?? false));
+
+        return redirect()->to(route('admin.settings').'#delete-data')->with('status',
+            "All data deleted: {$n['products']} items, {$n['sales']} sales and {$n['movements']} stock changes. Staff accounts were kept.");
     }
 }

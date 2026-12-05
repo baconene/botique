@@ -27,6 +27,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
     Route::get('reports/sales/receipts/{code}', [ReportController::class, 'receipt'])->middleware('pos.can:sales.view')->name('reports.sales.receipt');
     Route::get('reports/inventory', [ReportController::class, 'inventory'])->middleware('pos.can:inventory.view,inventory.edit,stock.adjust')->name('reports.inventory');
     Route::get('settings', [SettingsController::class, 'index'])->middleware('pos.can:settings.manage,users.manage')->name('settings');
+    // Admin only (checked in the controller); throttled because it asks for a password.
+    Route::get('settings/data/backup', [SettingsController::class, 'dataBackup'])->name('settings.data.backup');
+    Route::post('settings/data/reset', [SettingsController::class, 'dataReset'])->middleware('throttle:5,1')->name('settings.data.reset');
     Route::middleware('pos.can:settings.manage')->group(function () {
         Route::put('settings/store', [SettingsController::class, 'store'])->name('settings.store');
         Route::put('settings/references', [SettingsController::class, 'references'])->name('settings.references');
