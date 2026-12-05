@@ -14,6 +14,7 @@
     let method = 'Cash';
     let clientRef = newRef(); // one per sale: a retried request can never charge twice
     let busy = false;
+    const narrow = window.matchMedia('(max-width: 1000px)');
 
     function newRef() {
         return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'web-' + Date.now() + '-' + Math.random().toString(16).slice(2);
@@ -130,7 +131,11 @@
             }));
         }
         totals();
-        // Show how many of each item are already in the cart on its grid card.
+        syncPicks();
+    }
+
+    // Show how many of each item are already in the cart on its grid card.
+    function syncPicks() {
         document.querySelectorAll('.pick[data-id]').forEach((card) => {
             const n = cart.filter((l) => l.product_id === card.dataset.id).reduce((s, l) => s + l.quantity, 0);
             card.querySelector('.pick-count').textContent = n ? '×' + n : '';
@@ -176,19 +181,95 @@
         totals();
     }));
 
-    // ---------------- tap-to-add grid ----------------
-    document.querySelectorAll('.pick[data-item]').forEach((card) => card.addEventListener('click', () => {
-        add(JSON.parse(card.dataset.item));
-        card.classList.remove('bump'); void card.offsetWidth; card.classList.add('bump');
-    }));
-    document.querySelectorAll('.shelf-cats button').forEach((chip) => chip.addEventListener('click', () => {
-        const cat = chip.dataset.cat;
-        document.querySelectorAll('.shelf-cats button').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-        document.querySelectorAll('.shelf-group').forEach((g) => { g.hidden = cat !== '' && g.dataset.group !== cat; });
-    }));
+    // ---------------- tap-to-add grid: 25 at a time, more load as you scroll ----------------
+    const shelf = $('shelf');
+    if (shelf) {
+        const grid = $('shelf-grid');
+        const form = $('shelf-filters');
+        let category = '';
+        let next = shelf.dataset.next ? parseInt(shelf.dataset.next, 10) : null;
+        let loading = false;
+        let generation = 0; // a newer filter change wins over an older, slower request
+
+        grid.addEventListener('click', (e) => {
+            const card = e.target.closest('.pick[data-item]');
+            if (!card) return;
+            add(JSON.parse(card.dataset.item));
+            card.classList.remove('bump'); void card.offsetWidth; card.classList.add('bump');
+        });
+
+        function filters() {
+            const p = new URLSearchParams(new FormData(form));
+            Array.from(p.keys()).forEach((k) => { if (!p.get(k)) p.delete(k); });
+            if (category) p.set('category', category);
+            p.set('seed', shelf.dataset.seed);
+            return p;
+        }
+        function activeCount() {
+            const d = new FormData(form);
+            return ['size', 'color', 'brand', 'min', 'max'].filter((k) => d.get(k)).length + (d.get('sort') && d.get('sort') !== 'random' ? 1 : 0);
+        }
+        async function load(page, replace) {
+            if (loading && !replace) return;
+            const mine = replace ? ++generation : generation;
+            loading = true;
+            shelf.classList.add('is-loading');
+            try {
+                const p = filters(); p.set('page', page);
+                const res = await getJson(shelf.dataset.items + '?' + p.toString());
+                if (mine !== generation) return;
+                if (replace) grid.innerHTML = '';
+                grid.insertAdjacentHTML('beforeend', res.html || '');
+                next = res.next;
+                $('shelf-count').textContent = res.total + (res.total === 1 ? ' item' : ' items') + (activeCount() || category ? ' match' : ' in stock');
+                $('shelf-empty').hidden = res.total > 0;
+                syncPicks();
+            } catch (e) {
+                if (mine === generation) $('shelf-count').textContent = 'Could not load items. Check the connection and try again.';
+            } finally {
+                if (mine === generation) { loading = false; shelf.classList.remove('is-loading'); }
+                if (mine === generation && next && nearBottom()) load(next, false);
+            }
+        }
+        const more = $('shelf-more');
+        const nearBottom = () => more.getBoundingClientRect().top < window.innerHeight + 600;
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver((entries) => {
+                if (entries.some((en) => en.isIntersecting) && next && !loading) load(next, false);
+            }, { rootMargin: '600px 0px' }).observe(more);
+        }
+        function restart() { next = null; load(1, true); }
+
+        document.querySelectorAll('.shelf-cats button').forEach((chip) => chip.addEventListener('click', () => {
+            category = chip.dataset.cat;
+            document.querySelectorAll('.shelf-cats button').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+            chip.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+            restart();
+        }));
+        $('filters-toggle').addEventListener('click', () => {
+            form.hidden = !form.hidden;
+            $('filters-toggle').setAttribute('aria-expanded', String(!form.hidden));
+        });
+        function labelToggle() {
+            const n = activeCount();
+            $('filters-toggle').textContent = n ? 'Filters (' + n + ')' : 'Filters';
+        }
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            labelToggle();
+            if (narrow.matches) { form.hidden = true; $('filters-toggle').setAttribute('aria-expanded', 'false'); }
+            restart();
+        });
+        const clear = () => { form.reset(); labelToggle(); restart(); };
+        $('filters-clear').addEventListener('click', clear);
+        $('empty-clear').addEventListener('click', () => {
+            category = '';
+            document.querySelectorAll('.shelf-cats button').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === '')));
+            clear();
+        });
+    }
 
     // ---------------- checkout drawer (phones / small tablets) ----------------
-    const narrow = window.matchMedia('(max-width: 1000px)');
     const drawer = $('checkout');
     function openCheckout() {
         if (!narrow.matches || !cart.length) return;

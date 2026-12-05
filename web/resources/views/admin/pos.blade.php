@@ -26,33 +26,33 @@
             <div class="results" id="results"></div>
             <div class="pos-msg" id="msg" role="status"></div>
         </div>
-        @if ($shelves->isNotEmpty())
-            @php($L = \App\Support\Look::class)
-            <section class="panel shelf" aria-labelledby="shelf-title">
+        @if ($picks['total'] > 0)
+            <section class="panel shelf" aria-labelledby="shelf-title" id="shelf"
+                     data-items="{{ route('admin.pos.items') }}" data-seed="{{ $seed }}" data-next="{{ $picks['more'] ? 2 : '' }}">
                 <div class="shelf-head">
                     <h2 id="shelf-title">Tap to add</h2>
-                    <div class="shelf-cats" role="group" aria-label="Show category">
-                        <button type="button" data-cat="" aria-pressed="true">All</button>
-                        @foreach ($shelves->keys() as $cat)<button type="button" data-cat="{{ $cat }}" aria-pressed="false">{{ $cat }}</button>@endforeach
-                    </div>
+                    <button class="btn small ghost" type="button" id="filters-toggle" aria-expanded="false" aria-controls="shelf-filters">Filters</button>
                 </div>
-                @foreach ($shelves as $cat => $items)
-                    <div class="shelf-group" data-group="{{ $cat }}">
-                        <h3>{{ $cat }}</h3>
-                        <div class="shelf-grid">
-                            @foreach ($items as $it)
-                                <button type="button" class="pick" data-id="{{ $it['id'] }}" data-item="{{ json_encode($it) }}"
-                                        aria-label="Add {{ $it['name'] }}{{ trim(' '.$it['size'].' '.$it['color']) }}, {{ $L::money($it['price']) }}">
-                                    @include('partials.art', ['category' => $it['category'], 'color' => $it['color'], 'image' => $it['image'], 'width' => 320, 'alt' => ''])
-                                    <span class="pick-count" aria-hidden="true"></span>
-                                    <span class="pick-name">{{ $it['name'] }}</span>
-                                    <span class="pick-meta">{{ trim($it['size'].' '.$it['color']) ?: ' ' }}</span>
-                                    <strong class="pick-price">{{ $L::money($it['price']) }}</strong>
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
-                @endforeach
+                <div class="shelf-cats" role="group" aria-label="Show category">
+                    <button type="button" data-cat="" aria-pressed="true">All</button>
+                    @foreach ($shelf['categories'] as $cat)<button type="button" data-cat="{{ $cat }}" aria-pressed="false">{{ $cat }}</button>@endforeach
+                </div>
+                <form class="shelf-filters" id="shelf-filters" hidden>
+                    <div class="field"><label for="f-size">Size</label><select id="f-size" name="size"><option value="">Any size</option>@foreach ($shelf['sizes'] as $o)<option>{{ $o }}</option>@endforeach</select></div>
+                    <div class="field"><label for="f-color">Color</label><select id="f-color" name="color"><option value="">Any color</option>@foreach ($shelf['colors'] as $o)<option>{{ $o }}</option>@endforeach</select></div>
+                    <div class="field"><label for="f-brand">Brand</label><select id="f-brand" name="brand"><option value="">Any brand</option>@foreach ($shelf['brands'] as $o)<option>{{ $o }}</option>@endforeach</select></div>
+                    <div class="field"><label for="f-sort">Sort by</label><select id="f-sort" name="sort">
+                        <option value="random">Shuffle</option><option value="newest">Newest first</option>
+                        <option value="price_asc">Lowest price</option><option value="price_desc">Highest price</option><option value="name">Name A–Z</option>
+                    </select></div>
+                    <div class="field"><label for="f-min">Price from</label><input id="f-min" name="min" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></div>
+                    <div class="field"><label for="f-max">Price to</label><input id="f-max" name="max" type="number" min="0" step="1" inputmode="decimal" placeholder="Any"></div>
+                    <div class="shelf-filter-actions"><button class="btn accent" type="submit">Show items</button><button class="btn ghost" type="button" id="filters-clear">Clear filters</button></div>
+                </form>
+                <p class="shelf-count muted" id="shelf-count" aria-live="polite">{{ $picks['total'] }} {{ $picks['total'] === 1 ? 'item' : 'items' }} in stock</p>
+                <div class="shelf-grid" id="shelf-grid">@include('partials.picks', ['items' => $picks['items']])</div>
+                <p class="shelf-empty muted" id="shelf-empty" hidden>No items match these filters. <button type="button" class="text-link" id="empty-clear">Clear filters</button></p>
+                <div class="shelf-more" id="shelf-more" aria-hidden="true"></div>
             </section>
         @endif
         <div class="panel table-panel" style="margin-top: 16px; padding: 0">
@@ -122,5 +122,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=4"></script>
+<script src="{{ asset('js/pos.js') }}?v=5"></script>
 @endpush

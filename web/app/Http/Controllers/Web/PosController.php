@@ -10,6 +10,8 @@ use App\Services\Pos\SaleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 
 /**
  * Browser POS. Sales go through the same SaleService as the Windows registers: server-side
@@ -21,28 +23,123 @@ class PosController extends Controller
 
     public function index(Request $request): View
     {
+        $seed = random_int(1, 2_000_000_000); // keeps the random order stable while the grid pages in
         return view('admin.pos', [
             'store' => $this->settings->all(),
             'canDiscount' => $request->user()->hasPermission('discount'),
-            'shelves' => $this->shelves(),
+            'shelf' => $this->shelfOptions(),
+            'picks' => $this->pickPage([], $seed, 1),
+            'seed' => $seed,
         ]);
     }
 
-    /**
-     * In-stock items for the tap-to-add grid: a random pick on every visit, grouped by category
-     * (up to 12 per category, categories in name order, "Other" last).
-     *
-     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, array>>
-     */
-    private function shelves()
+    /** Tap-to-add grid, one page of 25 at a time (lazy loading), with the advanced filters. */
+    public function items(Request $request): JsonResponse
     {
-        return Product::with('image')->where('quantity', '>', 0)->inRandomOrder()->limit(300)->get()
-            ->groupBy(fn ($p) => trim((string) $p->category) ?: 'Other')
-            ->sortKeysUsing(fn ($a, $b) => ($a === 'Other') <=> ($b === 'Other') ?: strcasecmp($a, $b))
-            ->map(fn ($items) => $items->take(12)->map(fn ($p) => $this->item($p) + [
+        $f = $request->validate([
+            'seed' => ['required', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'size' => ['nullable', 'string', 'max:40'],
+            'color' => ['nullable', 'string', 'max:60'],
+            'brand' => ['nullable', 'string', 'max:100'],
+            'min' => ['nullable', 'numeric', 'min:0'],
+            'max' => ['nullable', 'numeric', 'min:0'],
+            'sort' => ['nullable', 'in:'.implode(',', self::SORTS)],
+        ]);
+        $page = (int) ($f['page'] ?? 1);
+        $picks = $this->pickPage($f, (int) $f['seed'], $page);
+
+        return response()->json([
+            'html' => view('partials.picks', ['items' => $picks['items']])->render(),
+            'total' => $picks['total'],
+            'next' => $picks['more'] ? $page + 1 : null,
+        ]);
+    }
+
+    private const PAGE = 25;
+
+    private const SORTS = ['random', 'newest', 'price_asc', 'price_desc', 'name'];
+
+    /** In-stock items matching the filters. Category "Other" means no category. */
+    private function pickQuery(array $f)
+    {
+        $q = Product::query()->where('quantity', '>', 0);
+        if (($f['category'] ?? '') !== '') {
+            $q->where('category', $f['category'] === 'Other' ? '' : $f['category']);
+        }
+        foreach (['size', 'color', 'brand'] as $col) {
+            if (($f[$col] ?? '') !== '') {
+                $q->where($col, $f[$col]);
+            }
+        }
+        if (isset($f['min']) && $f['min'] !== '') {
+            $q->where('price', '>=', $f['min']);
+        }
+        if (isset($f['max']) && $f['max'] !== '') {
+            $q->where('price', '<=', $f['max']);
+        }
+
+        return $q;
+    }
+
+    /**
+     * One page of the grid. "Random" shuffles the matching ids with a seeded generator, so every
+     * page of one visit comes from the same order (no repeats, no gaps) on MySQL and SQLite alike.
+     *
+     * @return array{items: \Illuminate\Support\Collection<int, array>, total: int, more: bool}
+     */
+    private function pickPage(array $f, int $seed, int $page): array
+    {
+        $sort = $f['sort'] ?? 'random';
+        $q = $this->pickQuery($f);
+        if ($sort === 'random') {
+            $ids = $q->pluck('id')->all();
+            sort($ids);
+            $ids = (new Randomizer(new Mt19937($seed)))->shuffleArray($ids);
+            $total = count($ids);
+            $slice = array_slice($ids, ($page - 1) * self::PAGE, self::PAGE);
+            $rank = array_flip($slice);
+            $products = Product::with('image')->whereIn('id', $slice)->get()
+                ->sortBy(fn ($p) => $rank[$p->id])->values();
+        } else {
+            $total = (clone $q)->count();
+            [$col, $dir] = match ($sort) {
+                'newest' => ['created', 'desc'],
+                'price_asc' => ['price', 'asc'],
+                'price_desc' => ['price', 'desc'],
+                default => ['name', 'asc'],
+            };
+            $products = $q->with('image')->orderBy($col, $dir)->orderBy('id')
+                ->skip(($page - 1) * self::PAGE)->take(self::PAGE)->get();
+        }
+
+        return [
+            'items' => $products->map(fn ($p) => $this->item($p) + [
                 'category' => $p->category,
                 'image' => $p->imageUrl(),
-            ])->values());
+            ]),
+            'total' => $total,
+            'more' => $page * self::PAGE < $total,
+        ];
+    }
+
+    /** Choices for the category chips and the advanced filter lists (in-stock items only). */
+    private function shelfOptions(): array
+    {
+        $distinct = fn (string $col) => Product::where('quantity', '>', 0)->where($col, '<>', '')
+            ->distinct()->orderBy($col)->pluck($col);
+        $categories = $distinct('category');
+        if (Product::where('quantity', '>', 0)->where('category', '')->exists()) {
+            $categories->push('Other');
+        }
+
+        return [
+            'categories' => $categories,
+            'sizes' => $distinct('size'),
+            'colors' => $distinct('color'),
+            'brands' => $distinct('brand'),
+        ];
     }
 
     /** Exact barcode first, otherwise a name/brand/color search. */

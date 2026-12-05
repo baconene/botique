@@ -228,10 +228,11 @@ meter::-moz-meter-bar{background:#9a82b3}
 
 /* ---------- Web POS tap-to-add grid ---------- */
 .admin-body .shelf{margin-top:16px}
-.admin-body .shelf-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.admin-body .shelf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .admin-body .shelf-head h2{margin:0}
-.admin-body .shelf-cats{display:flex;flex-wrap:wrap;gap:6px}
-.admin-body .shelf-cats button{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:8px 14px;min-height:36px;font:500 12px var(--sans);cursor:pointer}
+.admin-body .shelf-cats{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -24px;padding:2px 24px 4px;scroll-padding:0 24px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 24px,#000 calc(100% - 24px),transparent)}
+.admin-body .shelf-cats::-webkit-scrollbar{display:none}
+.admin-body .shelf-cats button{flex:none;white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:8px 14px;min-height:36px;font:500 12px var(--sans);cursor:pointer}
 .admin-body .shelf-cats button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .admin-body .shelf-group h3{margin:18px 0 10px;font:600 13px var(--sans);color:var(--muted)}
 .admin-body .shelf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
@@ -253,6 +254,7 @@ meter::-moz-meter-bar{background:#9a82b3}
 }
 @media(max-width:600px){
   .admin-body .shelf{padding:14px!important}
+  .admin-body .shelf-cats{margin:0 -14px;padding:2px 14px 4px;scroll-padding:0 14px}
   .admin-body .shelf-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .admin-body .pick{border-radius:12px;padding-bottom:8px}
   .admin-body .pick-name{padding:0 7px;font-size:11px}
@@ -262,3 +264,21 @@ meter::-moz-meter-bar{background:#9a82b3}
 
 /* Phones: account details live inside the menu instead of always taking space at the top. */
 @media(max-width:800px){.admin-body .admin-nav[hidden]~.who{display:none}}
+
+/* Advanced filters (hidden until "Filters" is pressed), result count and lazy-load sentinel. */
+.admin-body .shelf-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#faf8fc}
+.admin-body .shelf-filters .field{margin:0;min-width:0}
+.admin-body .shelf-filters label{font-size:11px;margin-bottom:4px}
+.admin-body .shelf-filter-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.admin-body .shelf-count{font-size:11px;margin:12px 0 0}
+.admin-body .shelf-group h3,.admin-body .shelf-grid{margin-top:10px}
+.admin-body .shelf-empty{font-size:12px;padding:20px 0;text-align:center}
+.admin-body .shelf-empty .text-link{border:0;background:none;padding:0;cursor:pointer;font-size:12px}
+.admin-body .shelf-more{height:1px}
+.admin-body .shelf.is-loading .shelf-more{height:48px;background:radial-gradient(circle,var(--accent) 3px,transparent 4px) 50% 50%/18px 18px no-repeat;opacity:.5}
+.admin-body .shelf.is-loading .shelf-grid{opacity:.85}
+@media(max-width:600px){
+  .admin-body .shelf-filters{grid-template-columns:1fr 1fr;padding:12px;gap:10px}
+  .admin-body .shelf-filter-actions .btn{flex:1}
+}
+@media(min-width:601px) and (max-width:800px){.admin-body .shelf{padding:20px}.admin-body .shelf-cats{margin:0 -20px;padding:2px 20px 4px;scroll-padding:0 20px}}
