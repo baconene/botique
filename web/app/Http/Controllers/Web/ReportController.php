@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Pos\Product;
 use App\Models\Pos\Sale;
+use App\Services\Pos\CheckoutOptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,13 +31,18 @@ class ReportController extends Controller
         $refunds = (clone $range)->where('refunded', true)->sum('total');
         $daily = (clone $completed)->selectRaw('DATE(sale_date) as day, SUM(total) as total')->groupByRaw('DATE(sale_date)')->orderBy('day')->get();
         $payments = (clone $completed)->selectRaw('payment_method, COUNT(*) as orders, SUM(total) as total')->groupBy('payment_method')->get();
+        // Register sales have no channel and count as "In store".
+        $channels = (clone $completed)->selectRaw('channel, COUNT(*) as orders, SUM(total) as total')->groupBy('channel')->get()
+            ->groupBy(fn ($r) => CheckoutOptions::label($r->channel))
+            ->map(fn ($rows, $name) => (object) ['channel' => $name, 'orders' => $rows->sum('orders'), 'total' => $rows->sum(fn ($r) => (float) $r->total)])
+            ->sortByDesc('total')->values();
         $top = DB::table('sale_lines')->join('sales', 'sales.number', '=', 'sale_lines.sale_number')
             ->where('sales.sale_date', '>=', $from)->where('sales.sale_date', '<', $to->copy()->addDay())->where('sales.refunded', false)
             ->selectRaw('sale_lines.name, SUM(sale_lines.quantity) as units')->groupBy('sale_lines.name')->orderByDesc('units')->limit(5)->get();
 
         return view('admin.reports.sales', [
             'from' => $from->toDateString(), 'to' => $to->toDateString(),
-            'totals' => $totals, 'refunds' => $refunds, 'daily' => $daily, 'payments' => $payments, 'top' => $top,
+            'totals' => $totals, 'refunds' => $refunds, 'daily' => $daily, 'payments' => $payments, 'channels' => $channels, 'top' => $top,
             'sales' => $range->orderByDesc('sale_date')->paginate(25)->withQueryString(),
         ]);
     }

@@ -29,6 +29,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
     Route::middleware('pos.can:settings.manage')->group(function () {
         Route::put('settings/store', [SettingsController::class, 'store'])->name('settings.store');
         Route::put('settings/references', [SettingsController::class, 'references'])->name('settings.references');
+        Route::put('settings/checkout', [SettingsController::class, 'checkout'])->name('settings.checkout');
     });
     Route::middleware('pos.can:users.manage')->group(function () {
         Route::post('settings/roles', [SettingsController::class, 'role'])->name('settings.roles.create');

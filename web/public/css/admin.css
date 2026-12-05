@@ -282,3 +282,9 @@ meter::-moz-meter-bar{background:#9a82b3}
   .admin-body .shelf-filter-actions .btn{flex:1}
 }
 @media(min-width:601px) and (max-width:800px){.admin-body .shelf{padding:20px}.admin-body .shelf-cats{margin:0 -20px;padding:2px 20px 4px;scroll-padding:0 20px}}
+
+/* Checkout choices: where the sale came from and how it was paid (lists come from Settings). */
+.admin-body .summary .choice-label{display:block;margin:1em 0 .2em;font-size:13px;font-weight:600;color:var(--ink)}
+.admin-body .summary .paymethods{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.admin-body .summary .paymethods button{min-height:44px;overflow-wrap:anywhere;line-height:1.2}
+.admin-body .summary .channels button.on{background:var(--accent);border-color:var(--accent)}

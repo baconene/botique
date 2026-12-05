@@ -11,7 +11,8 @@
     const canDiscount = root.dataset.discount === '1';
 
     let cart = [];           // {product_id, barcode, name, size, color, price (cents), quantity, stock}
-    let method = 'Cash';
+    let method = (document.querySelector('[data-m].on') || { dataset: { m: 'Cash' } }).dataset.m;
+    let channel = (document.querySelector('[data-ch].on') || { dataset: { ch: '' } }).dataset.ch;
     let clientRef = newRef(); // one per sale: a retried request can never charge twice
     let busy = false;
     const narrow = window.matchMedia('(max-width: 1000px)');
@@ -169,11 +170,19 @@
 
     $('disc').addEventListener('input', totals);
     $('tendered').addEventListener('input', totals);
-    document.querySelectorAll('.paymethods button').forEach((b) => b.addEventListener('click', () => {
+    const pick = (selector, b) => document.querySelectorAll(selector).forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+    });
+    document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => {
         method = b.dataset.m;
-        document.querySelectorAll('.paymethods button').forEach((x) => x.classList.toggle('on', x === b));
+        pick('[data-m]', b);
         $('cash-box').style.display = method === 'Cash' ? '' : 'none';
         totals();
+    }));
+    document.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {
+        channel = b.dataset.ch;
+        pick('[data-ch]', b);
     }));
     document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
         const q = parseInt(b.dataset.q, 10);
@@ -307,6 +316,7 @@
         const payload = {
             client_ref: clientRef,
             payment_method: method,
+            channel: channel,
             discount_percent: canDiscount ? (parseFloat($('disc').value) || 0) : 0,
             lines: cart.map((l) => ({ product_id: l.product_id, quantity: l.quantity, unit_price: (l.price / 100).toFixed(2) })),
         };
@@ -331,7 +341,7 @@
             }
             const s = body.data;
             $('done-total').textContent = money(cents(s.total));
-            $('done-detail').textContent = 'Receipt ' + s.code + ' · ' + s.payment_method +
+            $('done-detail').textContent = 'Receipt ' + s.code + ' · ' + (s.channel ? s.channel + ' · ' : '') + s.payment_method +
                 (s.payment_method === 'Cash' && cents(s.change_due) > 0 ? ' · Change due ' + money(cents(s.change_due)) : '');
             $('done-receipt').href = body.receipt_url;
             closeCheckout(false);

@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-head"><div><span class="eyebrow">Make it yours</span><h1>Settings & configuration</h1><p class="muted">The details behind a well-run boutique.</p></div></div>
 <nav class="section-tabs" aria-label="Settings sections">
-@if($canStore)<a href="#store-details">Store details</a><a href="#catalogue">Catalogue lists</a>@endif
+@if($canStore)<a href="#store-details">Store details</a><a href="#checkout">Checkout</a><a href="#catalogue">Catalogue lists</a>@endif
 @if($canUsers)<a href="#user-types">User types</a><a href="#team">Staff accounts</a>@endif
 </nav>
 @if($canStore)
@@ -17,6 +17,18 @@
 <div class="field full"><label for="ReceiptFooter">Receipt footer</label><textarea id="ReceiptFooter" name="ReceiptFooter" rows="3" maxlength="1000">{{ old('ReceiptFooter', $settings['ReceiptFooter']) }}</textarea></div>
 </div><button class="btn accent">Save store details</button>
 </form></section>
+<section id="checkout" class="section-space">
+<div class="section-heading"><div><span class="eyebrow">Checkout</span><h2>Sales channels & payment tenders</h2></div><span class="badge">Shown in the web POS</span></div>
+<p class="muted">One per line, in the order the POS shows them. The first line is selected by default (for tenders, Cash is selected if it is on the list). Past sales keep the channel and tender they were recorded with.</p>
+<div class="two-col">
+@foreach(['channels'=>['Sales channels','Where the customer bought: in store, online, Shopee, Lazada, TikTok Shop…'],'tenders'=>['Payment tenders','How they paid: cash, card, GCash, Maya, bank transfer… Change is worked out for "Cash".']] as $list=>[$label,$help])
+<form class="panel" method="post" action="{{ route('admin.settings.checkout') }}">@csrf @method('PUT')
+<input type="hidden" name="list" value="{{ $list }}">
+<div class="field"><label for="checkout-{{ $list }}">{{ $label }}</label><textarea id="checkout-{{ $list }}" name="values" rows="6" maxlength="5000" required>{{ old('list')===$list ? old('values') : implode("\n", $checkout[$list]) }}</textarea><small class="muted">{{ $help }} Up to {{ \App\Services\Pos\CheckoutOptions::MAX_VALUES }} values, {{ \App\Services\Pos\CheckoutOptions::LIMITS[$list] }} characters each.@if($list==='tenders') The Windows registers keep offering Cash, Card and Other.@endif</small></div>
+<button class="btn" type="submit">Save {{ strtolower($label) }}</button>
+</form>
+@endforeach
+</div></section>
 <section id="catalogue" class="section-space">
 <div class="section-heading"><div><span class="eyebrow">02 / Catalogue configuration</span><h2>A place for every piece</h2></div></div>
 <p class="muted">One value per line. These lists suggest values in the inventory form; custom values from existing products remain available. Removing a suggestion does not rename or delete products.</p>
@@ -79,5 +91,5 @@
 @endforeach
 </div></section>
 @endif
-<section class="panel section-space"><h3>Managed elsewhere</h3><p class="muted">Product prices, stock and reorder levels are managed in Inventory. Currency and timezone are deployment settings. Payment methods follow the POS checkout contract. Scanner and printer preferences stay on each register.</p></section>
+<section class="panel section-space"><h3>Managed elsewhere</h3><p class="muted">Product prices, stock and reorder levels are managed in Inventory. Currency and timezone are deployment settings. Scanner and printer preferences stay on each register.</p></section>
 @endsection

@@ -424,6 +424,10 @@ namespace BoutiquePOS
                     KEY ix_staff_role (role_id)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
                 "ALTER TABLE sales ADD COLUMN cashier VARCHAR(100) NOT NULL DEFAULT ''"
+            },
+            new string[] // v3 - sales channel (In store, Online, Shopee...), chosen in the web POS; registers leave it blank
+            {
+                "ALTER TABLE sales ADD COLUMN channel VARCHAR(40) NOT NULL DEFAULT ''"
             }
         };
 

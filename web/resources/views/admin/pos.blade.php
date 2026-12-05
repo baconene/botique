@@ -79,13 +79,20 @@
         <div class="row"><span>Tax ({{ rtrim(rtrim(number_format((float) $store['TaxRatePercent'], 3), '0'), '.') }}%)</span><span id="tax">–</span></div>
         <div class="row total"><span>Total</span><span id="total">–</span></div>
 
-        <label style="margin-top: 1em">Payment</label>
-        <div class="paymethods">
-            <button type="button" data-m="Cash" class="on">Cash</button>
-            <button type="button" data-m="Card">Card</button>
-            <button type="button" data-m="Other">Other</button>
+        @php($firstTender = in_array('Cash', $tenders, true) ? 'Cash' : $tenders[0])
+        <span class="choice-label" id="channel-label">Sold via</span>
+        <div class="paymethods channels" role="group" aria-labelledby="channel-label">
+            @foreach ($channels as $i => $ch)
+                <button type="button" data-ch="{{ $ch }}" class="{{ $i === 0 ? 'on' : '' }}" aria-pressed="{{ $i === 0 ? 'true' : 'false' }}">{{ $ch }}</button>
+            @endforeach
         </div>
-        <div id="cash-box">
+        <span class="choice-label" id="tender-label">Payment</span>
+        <div class="paymethods" role="group" aria-labelledby="tender-label">
+            @foreach ($tenders as $m)
+                <button type="button" data-m="{{ $m }}" class="{{ $m === $firstTender ? 'on' : '' }}" aria-pressed="{{ $m === $firstTender ? 'true' : 'false' }}">{{ $m }}</button>
+            @endforeach
+        </div>
+        <div id="cash-box" @if ($firstTender !== 'Cash') style="display:none" @endif>
             <label for="tendered">Cash received</label>
             <input id="tendered" inputmode="decimal" placeholder="Leave blank for exact amount">
             <div class="quick">
@@ -122,5 +129,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=5"></script>
+<script src="{{ asset('js/pos.js') }}?v=6"></script>
 @endpush

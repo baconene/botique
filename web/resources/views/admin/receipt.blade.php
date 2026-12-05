@@ -28,6 +28,7 @@
     <div class="r"><span>Tax ({{ rtrim(rtrim($sale->tax_rate, '0'), '.') }}%)</span><span>{{ $L::money($sale->tax) }}</span></div>
     <div class="r" style="font-weight:700; font-size: 14px"><span>TOTAL</span><span>{{ $L::money($sale->total) }}</span></div>
     <br>
+    @if (trim((string) $sale->channel) !== '')<div class="r"><span>Sold via</span><span>{{ $sale->channel }}</span></div>@endif
     <div class="r"><span>{{ $sale->payment_method }}</span><span>{{ $L::money($sale->amount_tendered) }}</span></div>
     @if ($sale->payment_method === 'Cash')<div class="r"><span>Change</span><span>{{ $L::money($sale->change_due) }}</span></div>@endif
     @if ($sale->refunded)<hr><div class="c"><strong>*** REFUNDED {{ $sale->refund_date?->format('Y-m-d') }} ***</strong></div>@endif

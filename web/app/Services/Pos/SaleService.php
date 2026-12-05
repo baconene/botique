@@ -8,6 +8,7 @@ use App\Models\Pos\Sale;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -30,7 +31,8 @@ class SaleService
             'lines.*.unit_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'discount_percent' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
-            'payment_method' => ['required', 'in:Cash,Card,Other'],
+            'payment_method' => ['required', 'string', Rule::in(app(CheckoutOptions::class)->acceptedTenders())],
+            'channel' => ['nullable', 'string', Rule::in(app(CheckoutOptions::class)->channels())],
             'amount_tendered' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'],
             'note' => ['nullable', 'string', 'max:500'],
             'sale_date' => ['nullable', 'date', 'before_or_equal:now'],
@@ -121,6 +123,7 @@ class SaleService
                     'refund_date' => null,
                     'note' => substr($data['note'] ?? '', 0, 500),
                     'terminal' => $terminal,
+                    'channel' => (string) ($data['channel'] ?? ''),
                     'cashier' => $cashier,
                 ]);
                 foreach ($lines as $i => $l) {

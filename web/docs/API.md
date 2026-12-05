@@ -73,6 +73,7 @@ POST /api/v1/sales
   ],
   "discount_percent": 10,
   "payment_method": "Cash",
+  "channel": "In store",
   "amount_tendered": "250.00",
   "note": ""
 }
@@ -81,7 +82,11 @@ POST /api/v1/sales
   Windows app (half away from zero, to the cent). Print the receipt from the **response**, not from local math.
 - `unit_price` is optional for inventory items (the current price is used). Send it to apply a markdown.
   Lines without `product_id` are custom charges and need `name` + `unit_price`.
-- `payment_method`: `Cash` | `Card` | `Other`. For cash, `amount_tendered` must cover the total; `change_due` is returned.
+- `payment_method`: one of the payment tenders configured in back-office **Settings → Checkout** (default `Cash`,
+  `Card`, `GCash`, `Other`). `Cash`, `Card` and `Other` are always accepted so older registers keep working.
+  Only `Cash` uses `amount_tendered`, which must cover the total; `change_due` is returned.
+- `channel` (optional): where the customer bought, one of the configured sales channels (default `In store`,
+  `Online`, `Shopee`). Leave it out for register sales; reports count a blank channel as `In store`.
 - **Retries are safe.** Generate one `client_ref` per sale and reuse it if the request times out. A repeat
   returns the original sale with `200` and `Idempotent-Replay: true`, so nothing is charged or deducted twice.
 - `sale_date` (optional, not in the future) lets a register upload sales it queued while offline.
@@ -92,7 +97,7 @@ Response `201`:
   "data": { "number": 1001, "code": "R001001", "sale_date": "...", "subtotal": "220.00",
             "discount_percent": "10.00", "discount_amount": "22.00", "tax_rate": "7.000", "tax": "13.86",
             "total": "211.86", "payment_method": "Cash", "amount_tendered": "250.00", "change_due": "38.14",
-            "refunded": false, "refund_date": null, "terminal": "Front counter",
+            "refunded": false, "refund_date": null, "terminal": "Front counter", "channel": "In store",
             "lines": [ { "line_no": 1, "product_id": "...", "barcode": "BTQ000001", "name": "...",
                          "size": "M", "color": "Sage", "unit_price": "110.00", "quantity": 2 } ] },
   "quantities": { "3f2a...": 8 }

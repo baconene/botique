@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Controller;
 use App\Models\Pos\Staff;
 use App\Models\Pos\StaffRole;
+use App\Services\Pos\CheckoutOptions;
 use App\Services\Pos\Permissions;
 use App\Services\Pos\PosSettings;
 use App\Services\Pos\ReferenceData;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request, PosSettings $settings, ReferenceData $references): View
+    public function index(Request $request, PosSettings $settings, ReferenceData $references, CheckoutOptions $checkout): View
     {
         $canStore = $request->user()->hasPermission('settings.manage');
         $canUsers = $request->user()->hasPermission('users.manage');
@@ -26,6 +27,7 @@ class SettingsController extends Controller
         return view('admin.settings', [
             'canStore' => $canStore, 'canUsers' => $canUsers,
             'settings' => $canStore ? $settings->all() : [],
+            'checkout' => $canStore ? ['channels' => $checkout->channels(), 'tenders' => $checkout->tenders()] : [],
             'references' => $canStore ? collect(ReferenceData::FIELDS)->map(fn ($max, $field) => $references->options($field))->all() : [],
             'roles' => $canUsers ? StaffRole::withCount('staff')->orderBy('id')->get() : collect(),
             'users' => $canUsers ? Staff::with('role')->orderBy('username')->get() : collect(),
@@ -50,6 +52,25 @@ class SettingsController extends Controller
         $references->save($v['field'], $values);
 
         return back()->with('status', 'Reference list saved. Values already used by products remain available.');
+    }
+
+    /** Sales channels and payment tenders offered at checkout (one per line, in display order). */
+    public function checkout(Request $request, CheckoutOptions $checkout): RedirectResponse
+    {
+        $v = $request->validate(['list' => ['required', 'in:channels,tenders'], 'values' => ['nullable', 'string', 'max:5000']]);
+        $values = collect(preg_split('/\R/u', $v['values'] ?? ''))->map(fn ($s) => trim($s))->filter(fn ($s) => $s !== '')
+            ->unique(fn ($s) => mb_strtolower($s))->values()->all();
+        $limit = CheckoutOptions::LIMITS[$v['list']];
+        $name = $v['list'] === 'channels' ? 'sales channel' : 'payment tender';
+        if (! $values) {
+            throw ValidationException::withMessages(['values' => "Add at least one {$name}."]);
+        }
+        if (count($values) > CheckoutOptions::MAX_VALUES || collect($values)->contains(fn ($s) => mb_strlen($s) > $limit)) {
+            throw ValidationException::withMessages(['values' => 'Use at most '.CheckoutOptions::MAX_VALUES." values, {$limit} characters each."]);
+        }
+        $checkout->save($v['list'], $values);
+
+        return back()->with('status', $v['list'] === 'channels' ? 'Sales channels saved.' : 'Payment tenders saved.');
     }
 
     public function role(Request $request, StaffController $staff, ?StaffRole $role = null): RedirectResponse

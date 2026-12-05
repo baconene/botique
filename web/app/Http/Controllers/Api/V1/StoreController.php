@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Pos\Product;
 use App\Models\Pos\Sale;
+use App\Services\Pos\CheckoutOptions;
 use App\Services\Pos\Inventory;
 use App\Services\Pos\Money;
 use App\Services\Pos\PosSettings;
@@ -77,11 +78,16 @@ class StoreController extends Controller
         $to = Carbon::parse($v['to'] ?? ($v['from'] ?? 'today'))->startOfDay()->addDay();
         $range = fn () => Sale::where('sale_date', '>=', $from)->where('sale_date', '<', $to);
 
-        $done = $range()->where('refunded', false)->get(['number', 'total', 'tax', 'discount_amount', 'payment_method']);
+        $done = $range()->where('refunded', false)->get(['number', 'total', 'tax', 'discount_amount', 'payment_method', 'channel']);
         $cents = fn ($rows, $field) => $rows->sum(fn ($s) => Money::toCents($s->{$field}));
+        // Every configured tender (and the registers' Cash / Card / Other) is listed, plus any older value still in sales.
         $byMethod = [];
-        foreach (['Cash', 'Card', 'Other'] as $m) {
+        foreach (collect(app(CheckoutOptions::class)->acceptedTenders())->merge($done->pluck('payment_method'))->unique() as $m) {
             $byMethod[$m] = Money::format($cents($done->where('payment_method', $m), 'total'));
+        }
+        $byChannel = [];
+        foreach (collect(app(CheckoutOptions::class)->channels())->push('In store')->merge($done->map(fn ($s) => CheckoutOptions::label($s->channel)))->unique() as $ch) {
+            $byChannel[$ch] = Money::format($cents($done->filter(fn ($s) => CheckoutOptions::label($s->channel) === $ch), 'total'));
         }
 
         $top = DB::table('sale_lines')->join('sales', 'sales.number', '=', 'sale_lines.sale_number')
@@ -100,6 +106,7 @@ class StoreController extends Controller
             'discounts' => Money::format($cents($done, 'discount_amount')),
             'tax' => Money::format($cents($done, 'tax')),
             'by_payment_method' => $byMethod,
+            'by_channel' => $byChannel,
             'refunded_total' => Money::format($cents($range()->where('refunded', true)->get(['total']), 'total')),
             'top_items' => $top,
             'low_stock_items' => Product::whereColumn('quantity', '<=', 'reorder_level')->count(),

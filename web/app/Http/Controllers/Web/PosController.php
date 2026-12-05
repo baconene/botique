@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Pos\Product;
 use App\Models\Pos\Sale;
+use App\Services\Pos\CheckoutOptions;
 use App\Services\Pos\PosSettings;
 use App\Services\Pos\SaleService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ use Random\Randomizer;
  */
 class PosController extends Controller
 {
-    public function __construct(private SaleService $sales, private PosSettings $settings) {}
+    public function __construct(private SaleService $sales, private PosSettings $settings, private CheckoutOptions $checkout) {}
 
     public function index(Request $request): View
     {
@@ -27,6 +28,8 @@ class PosController extends Controller
         return view('admin.pos', [
             'store' => $this->settings->all(),
             'canDiscount' => $request->user()->hasPermission('discount'),
+            'channels' => $this->checkout->channels(),
+            'tenders' => $this->checkout->tenders(),
             'shelf' => $this->shelfOptions(),
             'picks' => $this->pickPage([], $seed, 1),
             'seed' => $seed,
