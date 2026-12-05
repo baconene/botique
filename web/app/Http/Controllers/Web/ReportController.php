@@ -65,4 +65,15 @@ class ReportController extends Controller
             'products' => $query->orderBy('quantity')->orderBy('name')->paginate(25)->withQueryString(),
         ]);
     }
+
+    /** Receipt details for the drawer on the Sales report: the receipt and the products on it. */
+    public function receipt(string $code): View
+    {
+        $number = Sale::numberFromCode($code);
+        abort_if($number === null, 404);
+        $sale = Sale::with('lines')->findOrFail($number);
+        $products = Product::with('image')->whereIn('id', $sale->lines->pluck('product_id')->filter()->unique()->all())->get()->keyBy('id');
+
+        return view('admin.reports.receipt-drawer', ['sale' => $sale, 'products' => $products]);
+    }
 }

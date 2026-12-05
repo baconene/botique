@@ -48,5 +48,66 @@
     document.addEventListener('click', (event) => {
         document.querySelectorAll('details.row-more[open]').forEach(d => { if (isMenu(d) && !d.contains(event.target)) d.open = false; });
     });
+    // Details drawer (Sales ledger): a row or receipt link loads the receipt and its products into a panel.
+    const drawer = document.getElementById('detail-drawer');
+    if (drawer) {
+        const body = document.getElementById('detail-body');
+        const title = document.getElementById('detail-title');
+        const backdrop = document.getElementById('detail-backdrop');
+        let opener = null;
+        let request = 0;
+        const close = () => {
+            if (drawer.hidden) return;
+            drawer.classList.remove('open');
+            backdrop.classList.remove('show');
+            document.body.classList.remove('detail-open');
+            setTimeout(() => { drawer.hidden = true; backdrop.hidden = true; }, 280);
+            if (opener) opener.focus();
+        };
+        const open = async (url, from) => {
+            opener = from;
+            const mine = ++request;
+            drawer.hidden = false; backdrop.hidden = false;
+            requestAnimationFrame(() => { drawer.classList.add('open'); backdrop.classList.add('show'); });
+            document.body.classList.add('detail-open');
+            title.textContent = 'Loading…';
+            body.classList.add('loading');
+            drawer.querySelector('[data-detail-close]').focus();
+            try {
+                const r = await fetch(url, { headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                if (r.status === 401 || r.status === 419) { location.href = '/login'; return; }
+                if (!r.ok) throw new Error(r.status);
+                const html = await r.text();
+                if (mine !== request) return;
+                body.innerHTML = html;
+                const first = body.querySelector('[data-title]');
+                title.textContent = first ? first.dataset.title : 'Details';
+            } catch (e) {
+                if (mine !== request) return;
+                title.textContent = 'Details';
+                body.innerHTML = '<p class="empty-note">Could not load this receipt. Check the connection and try again.</p>';
+            } finally {
+                if (mine === request) body.classList.remove('loading');
+            }
+        };
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('[data-detail-url]');
+            if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            open(link.dataset.detailUrl, link.tagName === 'A' ? link : link.querySelector('a') || link);
+        });
+        drawer.querySelector('[data-detail-close]').addEventListener('click', close);
+        backdrop.addEventListener('click', close);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') close();
+            if (event.key === 'Tab' && !drawer.hidden) {   // keep focus inside the open drawer
+                const items = Array.from(drawer.querySelectorAll('a[href], button:not([disabled])'));
+                if (!items.length) return;
+                const first = items[0], last = items[items.length - 1];
+                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+            }
+        });
+    }
     document.querySelectorAll('.print-report').forEach(button => button.addEventListener('click', () => window.print()));
 })();

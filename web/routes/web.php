@@ -24,6 +24,7 @@ Route::post('/logout', [StaffAuthController::class, 'logout'])->name('logout');
 Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session'])->group(function () {
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('reports/sales', [ReportController::class, 'sales'])->middleware('pos.can:sales.view')->name('reports.sales');
+    Route::get('reports/sales/receipts/{code}', [ReportController::class, 'receipt'])->middleware('pos.can:sales.view')->name('reports.sales.receipt');
     Route::get('reports/inventory', [ReportController::class, 'inventory'])->middleware('pos.can:inventory.view,inventory.edit,stock.adjust')->name('reports.inventory');
     Route::get('settings', [SettingsController::class, 'index'])->middleware('pos.can:settings.manage,users.manage')->name('settings');
     Route::middleware('pos.can:settings.manage')->group(function () {
