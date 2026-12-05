@@ -10,6 +10,7 @@
 <button class="btn accent">Apply dates</button><a class="btn" href="{{ route('admin.reports.sales') }}">Last 30 days</a>
 </form>
 <p class="report-note">Sale dates: {{ $from }} to {{ $to }} · {{ config('app.timezone') }}. Completed sales exclude fully refunded receipts. Refund totals below refer to receipts originally sold in this period, regardless of refund date.</p>
+<div class="report-flow">
 <div class="metric-grid">
 <div class="stat featured"><span>Completed sales · incl. tax</span><strong>{{ $L::money($totals->total) }}</strong><small>{{ $totals->orders }} receipts</small></div>
 <div class="stat"><span>Tax collected</span><strong>{{ $L::money($totals->tax) }}</strong></div>
@@ -40,5 +41,6 @@
 </tbody></table></div>
 @include('admin.reports.pagination', ['paginator'=>$sales])
 </section>
+</div>
 @include('admin.reports.detail-drawer')
 @endsection

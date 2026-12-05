@@ -406,3 +406,12 @@ meter::-moz-meter-bar{background:#9a82b3}
 .admin-body .rd-sums dd{margin:0;white-space:nowrap}
 .admin-body .rd-sums .rd-grand{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:700;font-size:15px}
 @media(prefers-reduced-motion:reduce){.admin-body .detail-drawer,.admin-body .detail-backdrop{transition:none}}
+
+/* Sales report on phones: the ledger comes right after the key-number cards, charts and mixes follow. */
+@media(max-width:800px){
+  .admin-body .report-flow{display:flex;flex-direction:column}
+  .admin-body .report-flow>*{order:2}
+  .admin-body .report-flow>.metric-grid,.admin-body .report-flow>.metric-grid+.report-note{order:0}
+  .admin-body .report-flow>#ledger,.admin-body .report-flow>#receipts{order:1;margin-bottom:24px}
+  .admin-body .report-flow>.two-col{margin-top:0}
+}
