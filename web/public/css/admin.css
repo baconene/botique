@@ -194,3 +194,31 @@ meter::-moz-meter-bar{background:#9a82b3}
   .admin-body .pos-page-head h1{font-size:28px}
   .admin-body .pos .panel{padding:16px}
 }
+
+/* ---------- Web POS checkout drawer (≤1000px) ----------
+   The checkout panel slides up from a bar pinned to the bottom; desktop keeps the side panel. */
+.admin-body .drawer-head,.admin-body .checkout-bar,.admin-body .drawer-backdrop{display:none}
+@media(max-width:1000px){
+  .admin-body .pos{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .admin-body .checkout-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px #42304e14}
+  .admin-body .checkout-bar-sum{display:flex;flex-direction:column;min-width:0}
+  .admin-body .checkout-bar-sum span{font-size:12px;color:var(--muted)}
+  .admin-body .checkout-bar-sum strong{font:700 24px/1.15 var(--serif);white-space:nowrap}
+  .admin-body .checkout-bar .btn{min-width:150px;min-height:50px;font-size:15px;border-radius:14px}
+  .admin-body .checkout-bar .btn[disabled]{background:#cfc6d8;border-color:#cfc6d8;box-shadow:none;transform:none;opacity:1}
+  .admin-body .drawer-backdrop{display:block;position:fixed;inset:0;z-index:55;background:#27233973;opacity:0;transition:opacity .2s}
+  .admin-body .drawer-backdrop.show{opacity:1}
+  .admin-body .pos>.summary{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;margin:0;border-radius:24px 24px 0 0;border:0;padding:0 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -18px 50px #27233933;transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+  .admin-body .pos>.summary.open{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .admin-body .drawer-head{display:grid;grid-template-columns:1fr auto;align-items:center;position:sticky;top:0;z-index:1;background:#fff;padding:22px 0 10px;margin-bottom:6px}
+  .admin-body .drawer-handle{position:absolute;top:9px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:#ded6e5}
+  .admin-body .drawer-head h2{margin:0;font:600 22px var(--serif)}
+  .admin-body .drawer-close{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#faf8fc;font-size:16px;cursor:pointer;color:var(--ink)}
+  .admin-body .summary .row{align-items:center;min-height:40px}
+  .admin-body .summary #disc{width:96px!important;min-height:40px;padding:.4em .7em}
+  .admin-body .summary .quick{display:grid;grid-template-columns:repeat(3,1fr)}
+  .admin-body .summary .quick .btn{min-height:44px}
+  .admin-body .summary #complete{position:sticky;bottom:0;box-shadow:0 -8px 16px #fff}
+  .admin-body .summary-note{display:none}
+  body.drawer-open{overflow:hidden}
+}

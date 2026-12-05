@@ -24,9 +24,14 @@
     const roundHalfAway = (x) => Math.sign(x) * Math.round(Math.abs(x));
 
     function say(text, kind) {
-        const m = $('msg');
-        m.textContent = text;
-        m.className = 'pos-msg ' + (kind || '');
+        // The drawer has its own line so checkout errors are never hidden behind it.
+        const inDrawer = $('checkout').classList.contains('open');
+        ['msg', 'checkout-msg'].forEach((id) => {
+            const m = $(id);
+            if (!m || (id === 'checkout-msg' && !inDrawer)) return;
+            m.textContent = text;
+            m.className = 'pos-msg ' + (kind || '');
+        });
     }
 
     async function getJson(url) {
@@ -107,7 +112,7 @@
                     : money(l.price)) + '</td>' +
                 '<td class="num"><input data-qty="' + i + '" type="number" min="1" max="999" value="' + l.quantity + '"></td>' +
                 '<td class="num">' + money(l.price * l.quantity) + '</td>' +
-                '<td><button class="btn small danger" type="button" data-rm="' + i + '">✕</button></td></tr>'
+                '<td><button class="btn small danger" type="button" data-rm="' + i + '" aria-label="Remove ' + esc(l.name) + '">Remove</button></td></tr>'
             ).join('');
             body.querySelectorAll('[data-qty]').forEach((el) => el.addEventListener('change', () => {
                 const q = parseInt(el.value, 10);
@@ -137,6 +142,11 @@
         $('discAmt').textContent = disc ? '−' + money(disc) : money(0);
         $('tax').textContent = money(tax);
         $('total').textContent = money(total);
+        const count = cart.reduce((n, l) => n + l.quantity, 0);
+        $('bar-count').textContent = count ? count + (count === 1 ? ' item' : ' items') : 'No items';
+        $('bar-total').textContent = money(total);
+        $('open-checkout').disabled = !count;
+        if (!count) closeCheckout();
         const t = $('tendered').value.trim();
         if (method === 'Cash' && t) {
             const ch = cents(t) - total;
@@ -160,10 +170,42 @@
         totals();
     }));
 
+    // ---------------- checkout drawer (phones / small tablets) ----------------
+    const narrow = window.matchMedia('(max-width: 1000px)');
+    const drawer = $('checkout');
+    function openCheckout() {
+        if (!narrow.matches || !cart.length) return;
+        $('checkout-msg').textContent = '';
+        drawer.classList.add('open');
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-modal', 'true');
+        $('checkout-backdrop').hidden = false;
+        requestAnimationFrame(() => $('checkout-backdrop').classList.add('show'));
+        document.body.classList.add('drawer-open');
+        $('open-checkout').setAttribute('aria-expanded', 'true');
+        $('close-checkout').focus();
+    }
+    function closeCheckout(restoreFocus) {
+        if (!drawer.classList.contains('open')) return;
+        drawer.classList.remove('open');
+        drawer.removeAttribute('role');
+        drawer.removeAttribute('aria-modal');
+        $('checkout-backdrop').classList.remove('show');
+        $('checkout-backdrop').hidden = true;
+        document.body.classList.remove('drawer-open');
+        $('open-checkout').setAttribute('aria-expanded', 'false');
+        if (restoreFocus !== false) $('open-checkout').focus();
+    }
+    $('open-checkout').addEventListener('click', openCheckout);
+    $('close-checkout').addEventListener('click', () => closeCheckout());
+    $('checkout-backdrop').addEventListener('click', () => closeCheckout());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCheckout(); });
+    narrow.addEventListener('change', () => { if (!narrow.matches) closeCheckout(false); });
+
     // ---------------- complete ----------------
     async function complete() {
         if (busy) return;
-        if (!cart.length) { say('Scan at least one item first.', 'bad'); return; }
+        if (!cart.length) { say('Add at least one item first.', 'bad'); return; }
         const payload = {
             client_ref: clientRef,
             payment_method: method,
@@ -194,6 +236,7 @@
             $('done-detail').textContent = 'Receipt ' + s.code + ' · ' + s.payment_method +
                 (s.payment_method === 'Cash' && cents(s.change_due) > 0 ? ' · Change due ' + money(cents(s.change_due)) : '');
             $('done-receipt').href = body.receipt_url;
+            closeCheckout(false);
             $('done').classList.add('show');
             say('Sale ' + s.code + ' saved.', 'ok');
         } catch (e) {
@@ -213,7 +256,7 @@
         $('done').classList.remove('show');
         render();
         say('Ready for the next customer.');
-        $('scan').focus();
+        if (!narrow.matches) $('scan').focus();
     }
     $('done-new').addEventListener('click', reset);
     $('new-sale').addEventListener('click', () => { if (!cart.length || confirm('Clear this sale?')) reset(); });

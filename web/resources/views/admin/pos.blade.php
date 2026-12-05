@@ -34,7 +34,12 @@
         </div>
     </div>
 
-    <div class="panel summary">
+    <div class="panel summary" id="checkout" aria-labelledby="checkout-title">
+        <div class="drawer-head">
+            <span class="drawer-handle" aria-hidden="true"></span>
+            <h2 id="checkout-title">Checkout</h2>
+            <button class="drawer-close" type="button" id="close-checkout" aria-label="Close checkout">✕</button>
+        </div>
         <div class="row"><span>Subtotal</span><strong id="sub">–</strong></div>
         <div class="row">
             <span>Discount %</span>
@@ -61,9 +66,17 @@
             </div>
             <div class="row"><span>Change due</span><strong id="change">–</strong></div>
         </div>
+        <p class="pos-msg" id="checkout-msg" role="status"></p>
         <button class="btn ok block" type="button" id="complete" style="margin-top: 14px; padding: 1em; font-size: 1.05rem">Complete sale</button>
-        <p class="muted" style="font-size:.8rem; margin-top:.8em">The server calculates the final total, tax and stock, exactly like the in-store register.</p>
+        <p class="muted summary-note" style="font-size:.8rem; margin-top:.8em">The server calculates the final total, tax and stock, exactly like the in-store register.</p>
     </div>
+</div>
+
+{{-- Phones and small tablets: the checkout panel above becomes a bottom drawer opened from this bar. --}}
+<div class="drawer-backdrop" id="checkout-backdrop" hidden></div>
+<div class="checkout-bar" id="checkout-bar">
+    <div class="checkout-bar-sum"><span id="bar-count">No items</span><strong id="bar-total">–</strong></div>
+    <button class="btn accent" type="button" id="open-checkout" aria-controls="checkout" aria-expanded="false" disabled>Checkout</button>
 </div>
 
 <div class="modal" id="done">
@@ -80,5 +93,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=2"></script>
+<script src="{{ asset('js/pos.js') }}?v=3"></script>
 @endpush
