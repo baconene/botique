@@ -222,3 +222,6 @@ meter::-moz-meter-bar{background:#9a82b3}
   .admin-body .summary-note{display:none}
   body.drawer-open{overflow:hidden}
 }
+
+/* Pages with their own search (the POS) skip the top inventory search; on phones the empty bar goes too. */
+@media(max-width:800px){.admin-body .admin-topbar.no-search{display:none}.admin-body .admin-topbar.no-search+*{margin-top:24px}}

@@ -8,7 +8,7 @@
 <title>@yield('title', 'Back office') – {{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=5">
 <script src="{{ asset('js/admin.js') }}?v=2" defer></script>
 </head>
 <body class="admin-body">
@@ -31,8 +31,9 @@
 <div class="who"><div class="avatar" aria-hidden="true">{{ mb_substr($me->cashierName(),0,1) }}</div><div><strong>{{ $me->cashierName() }}</strong><span>{{ $me->role?->name }}</span></div><form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form></div>
 </aside>
 <main class="main" id="admin-content">
-<header class="admin-topbar"><span>Workspace <span class="muted">/ @yield('title', 'Overview')</span></span>
-@if($canInventory)<form class="admin-search" method="get" action="{{ route('admin.inventory.index') }}"><img src="{{ asset('icons/search.svg') }}" alt=""><input aria-label="Search inventory" name="q" placeholder="Find a piece, barcode, brand…" maxlength="200"><button type="submit">Search</button></form>@endif
+@php($topSearch = $canInventory && !request()->routeIs('admin.pos*'))
+<header class="admin-topbar {{ $topSearch ? '' : 'no-search' }}"><span>Workspace <span class="muted">/ @yield('title', 'Overview')</span></span>
+@if($topSearch)<form class="admin-search" method="get" action="{{ route('admin.inventory.index') }}"><img src="{{ asset('icons/search.svg') }}" alt=""><input aria-label="Search inventory" name="q" placeholder="Find a piece, barcode, brand…" maxlength="200"><button type="submit">Search</button></form>@endif
 </header>
 @if(session('status'))<div class="flash" role="status">{{ session('status') }}</div>@endif
 @if($errors->any())<div class="flash bad" role="alert"><strong>Please check your changes.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
