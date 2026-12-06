@@ -82,13 +82,15 @@ class ProductDetailsAndChannelsTest extends TestCase
         $this->sell($dress, 3, 'Online', 'd');
         Sale::where('number', 1004)->update(['refunded' => true]);
 
-        $r = $this->get('/admin/reports/sales')->assertOk()->assertSee('Sales per channel')->assertSee('Products by channel');
-        $ch = $r->viewData('channels')->keyBy('channel');
-        $this->assertSame([2, 3], [$ch['Shopee']->orders, $ch['Shopee']->items]);
-        $this->assertSame([1, 1], [$ch['In store']->orders, $ch['In store']->items]);
+        $r = $this->get('/admin/reports/sales')->assertOk()->assertSee('Sales channel')->assertSee('Products by channel');
+        $report = $r->viewData('report');
+        $ch = $report->breakdowns()['channel']->keyBy('key');
+        $this->assertSame(2, $ch['Shopee']['receipts']);
+        $this->assertSame(1, $ch['In store']['receipts']);
         $this->assertFalse($ch->has('Online'), 'refunded receipts are left out');
-        $this->assertEqualsWithDelta(100.0, $r->viewData('channels')->sum('share'), 0.01);
-        $first = $r->viewData('top')->first();
-        $this->assertSame(['Linen Dress', 3, ['Shopee' => 2, 'In store' => 1]], [$first->name, $first->units, $first->channels]);
+        $this->assertEqualsWithDelta(100.0, $ch->sum('share'), 0.01);
+        $this->assertSame(['Shopee' => 3, 'In store' => 1], $report->channelItems());
+        $first = $report->productChannels()->first();
+        $this->assertSame(['Linen Dress', 3, ['Shopee' => 2, 'In store' => 1]], [$first['name'], $first['units'], $first['channels']]);
     }
 }
