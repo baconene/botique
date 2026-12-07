@@ -211,3 +211,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ny-hero-logo img, .ny-marquee > div { animation: none; }
 }
+
+/* Mobile tap targets on the storefront */
+.ny-link, .ny-phone, .nycah .item-layout > div > a.muted { display: inline-flex; align-items: center; min-height: 44px; }
+.nycah .filters a { min-height: 44px; align-items: center; }
+.nycah a.brandmark.ny-brand { min-height: 44px; padding: 3px 0; }
+.nycah .ny-brand img { flex: none; }
+

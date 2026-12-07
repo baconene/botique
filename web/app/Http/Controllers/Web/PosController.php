@@ -30,6 +30,7 @@ class PosController extends Controller
             'canDiscount' => $request->user()->hasPermission('discount'),
             'channels' => $this->checkout->channels(),
             'tenders' => $this->checkout->tenders(),
+            'tenderDetails' => app(\App\Services\Pos\Finance\FinanceSettings::class)->tenderDetails(),
             'shelf' => $this->shelfOptions(),
             'picks' => $this->pickPage([], $seed, 1),
             'seed' => $seed,

@@ -149,3 +149,173 @@
 @media (max-width: 1100px) { .seller-layout { grid-template-columns: 1fr; } .seller-side { position: static; } }
 @media (max-width: 600px) { .mix-row { grid-template-columns: 1fr 1fr 36px; } .mix-row small { display: none; } }
 @media print { .seller-side .stack-form, .danger-zone, .filter-fold, .chip-row, .section-tabs { display: none !important; } .seller-layout { grid-template-columns: 1fr; } }
+
+/* ---------- Financials ---------- */
+.fin-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.admin-body table.data.fin-statement th { text-align: left; font-weight: 500; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); background: transparent; }
+.admin-body table.data.fin-statement th small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.admin-body table.data.fin-statement tr.detail th { padding-left: 24px; color: var(--muted); font-size: 12px; }
+.fin-statement tr.detail td { color: var(--muted); font-size: 12px; }
+.fin-statement tr.minus td { color: #a33a2c; }
+.admin-body table.data.fin-statement tr.sub th, .fin-statement tr.sub td { font-weight: 700; border-top: 2px solid var(--line); }
+.admin-body table.data.fin-statement tr.total th, .fin-statement tr.total td { font-weight: 700; font-size: 16px; background: var(--ny-black); color: var(--ny-mint); }
+.fin-balance dl { margin: 12px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.fin-balance dt { min-width: 0; }
+.fin-balance dd { white-space: nowrap; }
+.fin-balance dl div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding-bottom: 8px; border-bottom: 1px dashed var(--line); }
+.fin-balance dl div.closing { border: 0; font-size: 18px; font-weight: 700; background: var(--ny-black); color: var(--ny-mint); padding: 12px 14px; border-radius: 12px; box-shadow: 4px 4px 0 #593285; }
+.fin-balance dd { margin: 0; font-variant-numeric: tabular-nums; }
+.amt-in { color: #1e8450; }
+.amt-out, .admin-body strong.amt-out { color: #b42318; }
+.fin-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.fin-mini div { background: #f6f4fa; border-radius: 10px; padding: 12px; }
+.fin-mini span { display: block; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.fin-mini strong { font-size: 18px; }
+.fin-daily .pair-track span { width: 44%; }
+.fin-out, .fin-out-key { background: #e3816f !important; }
+.pair-before, .before-key { background: #c9c2d6 !important; }
+.fin-versus { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+.fin-versus strong { color: var(--ink); }
+.fin-versus span { margin: 0 6px; }
+.delta { font-weight: 600; font-size: 11px; white-space: nowrap; color: var(--muted); }
+.delta.up { color: #1e8450; }
+.delta.down { color: #b42318; }
+.insights { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.insights li { border-left: 4px solid #c9c2d6; background: #f8f7fb; border-radius: 0 12px 12px 0; padding: 10px 14px; display: grid; gap: 2px; font-size: 12px; }
+.insights li strong { font-size: 13px; }
+.insights li span { color: var(--muted); }
+.insights li.tone-good { border-color: #59c2a8; background: #f0faf7; }
+.insights li.tone-bad { border-color: #e3816f; background: #fdf3f1; }
+.ledger-tools { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.ledger-tools .chip-row { margin: 0; }
+.ledger-search { display: flex; gap: 8px; align-items: center; }
+.ledger-search input { min-width: 240px; }
+.ledger-table td { vertical-align: top; }
+.ledger-table .badge { margin-right: 6px; }
+.ledger-balance { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ledger-table tr.is-voided td:not(:last-child) { opacity: .55; }
+.ledger-table tr.ledger-cancellation td, .ledger-table tr.ledger-reversal td { background: #fffafa; }
+.ledger-table tr.ledger-opening td { background: #f6f4fa; }
+.ledger-cancel { position: relative; display: inline-block; }
+.ledger-cancel > summary { list-style: none; cursor: pointer; }
+.ledger-cancel > summary::-webkit-details-marker { display: none; }
+.ledger-cancel-form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 280px; display: grid; gap: 8px; text-align: left; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 30px rgba(39, 35, 57, .15); }
+.ledger-cancel label { font-size: 11px; display: grid; gap: 4px; }
+.recap-chart { display: flex; gap: 10px; height: 200px; margin-top: 12px; }
+.recap-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.recap-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; border-bottom: 1px solid var(--line); }
+.recap-track span { width: 28%; max-width: 16px; border-radius: 4px 4px 0 0; }
+.r-inc { background: #59c2a8; }
+.r-exp { background: #e3816f; }
+.r-net { background: #593285; }
+.r-net.neg { background: #b42318; }
+.recap-col small { font-size: 10px; color: var(--muted); }
+.rd-cancel { margin-top: 10px; }
+.rd-cancel summary { list-style: none; cursor: pointer; }
+.rd-cancel summary::-webkit-details-marker { display: none; }
+.rd-cancel form { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid #f1d3d0; border-radius: 12px; background: #fffafa; }
+
+/* ---------- Tender QR codes ---------- */
+.tender-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.tender-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.tender-card-head h3 { margin: 0; }
+.tender-card-body { display: grid; grid-template-columns: 120px 1fr; gap: 16px; }
+.tender-qr { width: 120px; height: 120px; border-radius: 12px; border: 1px dashed var(--line); display: grid; place-items: center; overflow: hidden; background: #fff; }
+.tender-qr img { width: 100%; height: 100%; object-fit: contain; }
+.tender-qr span { font-size: 11px; color: var(--muted); }
+.tender-info { display: flex; gap: 14px; align-items: center; padding: 12px; margin: 4px 0 12px; border-radius: 14px; background: var(--ny-black); color: #fff; }
+.tender-info img { width: 120px; height: 120px; object-fit: contain; background: #fff; border-radius: 10px; flex: none; }
+.tender-info div { display: grid; gap: 3px; font-size: 12px; }
+.tender-info strong { color: var(--ny-mint); font-size: 14px; }
+.tender-acct { font-size: 16px; font-weight: 700; letter-spacing: .5px; }
+.tender-info small { color: #b8b1c6; }
+.tender-info .btn { margin-top: 6px; color: #fff; border-color: #3a3546; width: fit-content; }
+.qr-zoom { position: fixed; inset: 0; background: rgba(5, 6, 8, .85); display: grid; place-items: center; z-index: 100; }
+.qr-zoom figure { margin: 0; background: #fff; padding: 24px; border-radius: 24px; text-align: center; display: grid; gap: 14px; }
+.qr-zoom img { width: min(420px, 80vw); height: auto; }
+.qr-zoom figcaption { font: 400 24px "Anton", var(--sans); text-transform: uppercase; }
+
+@media (max-width: 1100px) { .fin-layout { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .tender-card-body { grid-template-columns: 1fr; } .ledger-search input { min-width: 0; } }
+@media print { .ledger-cancel, .ledger-tools, .rd-cancel { display: none !important; } .fin-layout { grid-template-columns: 1fr; } }
+
+/* ---------- Mobile standards (phones): readable text, 44px tap targets, no input zoom, no sideways scroll ---------- */
+.show-narrow { display: none; }
+@container tbl (max-width: 760px) {
+  .admin-body table.data .hide-narrow { display: none !important; }
+  .admin-body .show-narrow { display: inline; }
+}
+.admin-body .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.admin-body .table-panel.ledger-panel { display: block !important; }   /* the ledger always shows (an existing mobile rule hides table panels with spanning cells) */
+@media (max-width: 760px) {
+  /* iOS zooms into any field under 16px: keep every field at 16px on phones. */
+  .admin-body input, .admin-body select, .admin-body textarea, .admin-search input { font-size: 16px !important; }
+  .admin-body input:not([type=checkbox]):not([type=radio]):not([type=file]), .admin-body select { min-height: 44px; }
+  .admin-body input[type=checkbox], .admin-body input[type=radio] { width: 22px; height: 22px; }
+
+  /* Readable text: nothing under 11px. */
+  .admin-body .eyebrow, .admin-body .nav-caption, .admin-body .stat span, .admin-body .stat small,
+  .admin-body table.data th, .admin-body .cell-sub, .admin-body .badge, .admin-body .report-note,
+  .admin-body .chart-data, .admin-body .muted, .admin-body small, .admin-body .seller-card-stats dt,
+  .admin-body .fin-mini span, .admin-body .delta, .admin-body .admin-topbar, .admin-body .sidebar .logo .ny-admin-name span,
+  .admin-body .pair-col small, .admin-body .recap-col small, .admin-body .chart-column span { font-size: 11px !important; }
+  .admin-body .stat span { letter-spacing: .8px; }
+  .admin-body .page-head h1 { font-size: 30px; }
+  .admin-body .page-head p { font-size: 13px; }
+
+  /* 44px tap targets. */
+  .admin-body .btn, .admin-body .btn.small, .admin-search button, .admin-body .section-tabs a, .chip-row a,
+  .admin-body .filter-fold > summary, .admin-body .chart-data > summary, .admin-body .formula-notes > summary,
+  .ledger-cancel > summary, .admin-body .text-link, .admin-body .pagination a, .admin-body .pagination span { min-height: 44px; display: inline-flex; align-items: center; }
+  .admin-body .chart-data > summary, .admin-body .formula-notes > summary { width: 100%; }
+  .admin-body .eyebrow a { display: inline-block; padding: 14px 0; margin: -14px 0; }
+  .admin-body .text-link { font-size: 13px; }
+  .mix-row a, .seller-profile h2 a { display: inline-flex; align-items: center; min-height: 44px; }
+  .admin-body .profile-list a, .admin-body table.data td a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .admin-body .btn.small { min-width: 44px; justify-content: center; }
+  .admin-body .sidebar .logo .ny-admin-name { font-size: 18px !important; }
+  .admin-search button { font-size: 13px !important; }
+  .admin-body .admin-footer { font-size: 11px; }
+  .admin-body label.tb-toggle { min-height: 44px; display: inline-flex; align-items: center; gap: 10px; }
+
+  /* Tab and chip rows scroll sideways instead of stacking into several lines. */
+  .admin-body .section-tabs, .chip-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-width: 0; max-width: 100%; }
+  .admin-body .section-tabs::-webkit-scrollbar, .chip-row::-webkit-scrollbar { display: none; }
+  .admin-body .section-tabs a, .chip-row a { flex: none; }
+
+  /* Page actions: full-width, thumb-friendly. */
+  .admin-body .report-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; width: 100%; }
+  .admin-body .report-actions .print-report { display: none; }
+  .fold-row { grid-template-columns: 1fr; }
+  .fold-actions .btn { flex: 1; }
+  .ledger-tools { flex-direction: column; align-items: stretch; }
+  .ledger-tools > * { min-width: 0; max-width: 100%; }
+  .ledger-search { flex-wrap: wrap; }
+  .ledger-search input { flex: 1 1 100%; }
+  .ledger-search .btn { flex: 1; justify-content: center; }
+  .ledger-cancel-form { position: static; width: 100%; margin-top: 8px; box-shadow: none; }
+  .admin-body table.data.ledger-table td .badge { margin-bottom: 4px; }
+
+  /* Parcel picker: name + variant on the left, the quantity box on the right. */
+  .parcel-picker { max-height: none; border: 0; overflow: visible; }
+  .parcel-picker .qty-input { width: 72px !important; }
+  .parcel-picker-tools input[type=search] { max-width: none; }
+  .sticky-actions { padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 20px rgba(39, 35, 57, .08); }
+  .sticky-actions .btn { flex: 1; justify-content: center; }
+  .parcel-tally strong { font-size: 18px; }
+
+  /* Charts: fewer gaps so 31 days fit. */
+  .pair-chart, .recap-chart { gap: 2px; height: 140px; }
+  .pair-track { gap: 1px; }
+  .pair-track span { width: 45%; }
+  .month-chart .chart-column b { display: none; }
+  .mix-row { grid-template-columns: minmax(70px, 1fr) 1.4fr 40px; }
+
+  /* Cards and panels. */
+  .seller-card-stats dd { font-size: 18px; }
+  .tender-info { flex-direction: column; text-align: center; }
+  .tender-info div { justify-items: center; }
+  .fin-statement th, .fin-statement td { padding: 10px 8px !important; }
+  .admin-body table.data.fin-statement tr.detail th { padding-left: 18px !important; }
+  .qr-zoom img { width: 80vw; }
+}

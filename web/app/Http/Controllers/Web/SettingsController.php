@@ -13,7 +13,10 @@ use App\Services\Pos\PasswordHasher;
 use App\Services\Pos\Permissions;
 use App\Services\Pos\PosSettings;
 use App\Services\Pos\ReferenceData;
+use App\Services\Pos\Finance\FinanceSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -22,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class SettingsController extends Controller
 {
-    public function index(Request $request, PosSettings $settings, ReferenceData $references, CheckoutOptions $checkout, DataReset $reset): View
+    public function index(Request $request, PosSettings $settings, ReferenceData $references, CheckoutOptions $checkout, DataReset $reset, FinanceSettings $finance): View
     {
         $isAdmin = $request->user()->isAdmin();
         $canStore = $request->user()->hasPermission('settings.manage');
@@ -32,6 +35,9 @@ class SettingsController extends Controller
             'canStore' => $canStore, 'canUsers' => $canUsers,
             'settings' => $canStore ? $settings->all() : [],
             'checkout' => $canStore ? ['channels' => $checkout->channels(), 'tenders' => $checkout->tenders()] : [],
+            'periodStartDay' => $finance->periodStartDay(),
+            'currentPeriod' => $finance->periodFor(now()),
+            'tenderDetails' => $canStore ? $finance->tenderDetails() : [],
             'references' => $canStore ? collect(ReferenceData::FIELDS)->map(fn ($max, $field) => $references->options($field))->all() : [],
             'roles' => $canUsers ? StaffRole::withCount('staff')->orderBy('id')->get() : collect(),
             'users' => $canUsers ? Staff::with('role')->orderBy('username')->get() : collect(),
@@ -77,6 +83,61 @@ class SettingsController extends Controller
         $checkout->save($v['list'], $values);
 
         return back()->with('status', $v['list'] === 'channels' ? 'Sales channels saved.' : 'Payment tenders saved.');
+    }
+
+    /** Accounting period (cut-off): the day of the month each period starts. */
+    public function finance(Request $request, FinanceSettings $finance): RedirectResponse
+    {
+        $v = $request->validate(['period_start_day' => ['required', 'integer', 'min:1', 'max:28']]);
+        $finance->setPeriodStartDay((int) $v['period_start_day']);
+        $p = $finance->periodFor(now());
+
+        return back()->with('status', "Accounting periods now start on day {$v['period_start_day']}. Current period: {$p->label}.");
+    }
+
+    /** Payment tender details: QR code image, account name / number and instructions shown at the web POS. */
+    public function tenders(Request $request, FinanceSettings $finance): RedirectResponse
+    {
+        $request->validate([
+            'tender' => ['required', 'string', 'max:20'],
+            'account_name' => ['nullable', 'string', 'max:100'],
+            'account_number' => ['nullable', 'string', 'max:60'],
+            'instructions' => ['nullable', 'string', 'max:300'],
+            'qr' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:3072'],
+            'remove_qr' => ['nullable', 'boolean'],
+        ]);
+        $all = $finance->tenderDetails();
+        $name = $request->input('tender');
+        abort_unless(array_key_exists($name, $all), 404);
+        $d = $all[$name];
+        $disk = Storage::disk(\App\Services\Pos\ProductImages::DISK);
+        if (($request->boolean('remove_qr') || $request->hasFile('qr')) && $d['qr']) {
+            $disk->delete(FinanceSettings::QR_DIR.'/'.$d['qr']);
+            $d['qr'] = null;
+        }
+        if ($request->hasFile('qr')) {
+            $file = $request->file('qr');
+            $fileName = Str::slug($name).'-'.Str::lower(Str::random(8)).'.'.$file->extension();
+            $file->storeAs(FinanceSettings::QR_DIR, $fileName, \App\Services\Pos\ProductImages::DISK);
+            $d['qr'] = $fileName;
+        }
+        foreach (['account_name', 'account_number', 'instructions'] as $k) {
+            $d[$k] = trim((string) $request->input($k, ''));
+        }
+        $all[$name] = $d;
+        $finance->saveTenderDetails($all);
+
+        return redirect()->to(route('admin.settings').'#tenders')->with('status', "{$name} details saved.");
+    }
+
+    /** Tender QR codes are public on purpose: customers scan them at the counter. */
+    public function tenderQr(string $file)
+    {
+        $path = FinanceSettings::QR_DIR.'/'.$file;
+        $disk = Storage::disk(\App\Services\Pos\ProductImages::DISK);
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->response($path, null, ['Cache-Control' => 'public, max-age=86400']);
     }
 
     public function role(Request $request, StaffController $staff, ?StaffRole $role = null): RedirectResponse

@@ -94,7 +94,7 @@
     <section class="panel" aria-labelledby="pp-title">
         <div class="section-heading"><h2 id="pp-title">Parcels with this item</h2></div>
         @if ($parcels->isEmpty())<p class="empty-note">Not on any parcel.</p>@else
-        <div class="table-scroll"><table class="data"><thead><tr><th>Parcel</th><th>Seller</th><th class="num">Sent</th><th class="num">Back</th></tr></thead><tbody>
+        <div class="table-scroll"><table class="data keep-table"><thead><tr><th>Parcel</th><th>Seller</th><th class="num">Sent</th><th class="num">Back</th></tr></thead><tbody>
             @foreach ($parcels as $pp)
                 <tr class="{{ $pp->status === 'cancelled' ? 'is-cancelled' : '' }}"><td><a href="{{ route('admin.parcels.show', $pp->code) }}">{{ $pp->code }}</a><small class="cell-sub">{{ \Illuminate\Support\Carbon::parse($pp->sent_on)->format('M j, Y') }}@if ($pp->status === 'cancelled') · cancelled @endif</small></td><td>{{ $pp->seller ?? '—' }}</td><td class="num">{{ $pp->quantity }}</td><td class="num">{{ $pp->returned }}</td></tr>
             @endforeach

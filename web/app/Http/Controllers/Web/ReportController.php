@@ -148,6 +148,8 @@ class ReportController extends Controller
         $sale = Sale::with('lines')->findOrFail($number);
         $products = Product::with('image')->whereIn('id', $sale->lines->pluck('product_id')->filter()->unique()->all())->get()->keyBy('id');
 
-        return view('admin.reports.receipt-drawer', ['sale' => $sale, 'products' => $products]);
+        $cancellation = \Illuminate\Support\Facades\DB::table('pos_sale_cancellations')->where('sale_number', $sale->number)->first();
+
+        return view('admin.reports.receipt-drawer', ['sale' => $sale, 'products' => $products, 'cancellation' => $cancellation]);
     }
 }

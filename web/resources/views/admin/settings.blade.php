@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-head"><div><span class="eyebrow">Make it yours</span><h1>Settings & configuration</h1><p class="muted">The details behind a well-run boutique.</p></div></div>
 <nav class="section-tabs" aria-label="Settings sections">
-@if($canStore)<a href="#store-details">Store details</a><a href="#checkout">Checkout</a><a href="#catalogue">Catalogue lists</a>@endif
+@if($canStore)<a href="#store-details">Store details</a><a href="#checkout">Checkout</a><a href="#tenders">Tender QR codes</a><a href="#accounting">Accounting period</a><a href="#catalogue">Catalogue lists</a>@endif
 @if($canUsers)<a href="#user-types">User types</a><a href="#team">Staff accounts</a>@endif
 @if($dataCounts)<a href="#delete-data">Delete data</a>@endif
 </nav>
@@ -30,6 +30,34 @@
 </form>
 @endforeach
 </div></section>
+<section id="tenders" class="section-space">
+<div class="section-heading"><div><span class="eyebrow">Payment tenders</span><h2>Tender details &amp; QR codes</h2></div><span class="badge">Shown at the web POS</span></div>
+<p class="muted">For e-wallets and bank transfers, upload the QR code customers scan and the account details. The web POS shows them when that tender is chosen. Add or rename tenders in the list above.</p>
+<div class="tender-grid">
+@foreach($tenderDetails as $tname => $td)
+<form class="panel tender-card" method="post" action="{{ route('admin.settings.tenders') }}" enctype="multipart/form-data">@csrf
+<input type="hidden" name="tender" value="{{ $tname }}">
+<div class="tender-card-head"><h3>{{ $tname }}</h3>@if($td['qr'])<span class="badge ok">QR saved</span>@endif</div>
+<div class="tender-card-body">
+<div class="tender-qr">@if($td['qr'])<img src="{{ route('media.tender', $td['qr']) }}" alt="{{ $tname }} QR code">@else<span>No QR code</span>@endif</div>
+<div>
+<div class="field"><label>QR code image</label><input type="file" name="qr" accept="image/png,image/jpeg,image/webp">@if($td['qr'])<label class="tb-toggle"><input type="checkbox" name="remove_qr" value="1"> Remove QR code</label>@endif</div>
+<div class="field"><label>Account name</label><input name="account_name" value="{{ $td['account_name'] }}" maxlength="100"></div>
+<div class="field"><label>Account / mobile number</label><input name="account_number" value="{{ $td['account_number'] }}" maxlength="60"></div>
+<div class="field"><label>Instructions</label><input name="instructions" value="{{ $td['instructions'] }}" maxlength="300" placeholder="e.g. Send the screenshot to the cashier"></div>
+</div></div>
+<button class="btn" type="submit">Save {{ $tname }}</button>
+</form>
+@endforeach
+</div></section>
+<section id="accounting" class="section-space">
+<div class="section-heading"><div><span class="eyebrow">Financials</span><h2>Accounting period (cut-off)</h2></div><span class="badge">Current: {{ $currentPeriod->label }}</span></div>
+<form class="panel" method="post" action="{{ route('admin.settings.finance') }}">@csrf @method('PUT')
+<div class="form-grid"><div class="field"><label for="period_start_day">Each period starts on day</label>
+<select id="period_start_day" name="period_start_day">@for($d = 1; $d <= 28; $d++)<option value="{{ $d }}" @selected($periodStartDay === $d)>{{ $d }}{{ $d === 1 ? ' (calendar month)' : '' }}</option>@endfor</select>
+<small class="muted">Financials, Performance and the Financial recap group money by this period. Day 1 = calendar months. Day 16 = the 16th to the 15th of the next month. Changing it regroups past figures too; no entries change.</small></div></div>
+<button class="btn accent">Save accounting period</button>
+</form></section>
 <section id="catalogue" class="section-space">
 <div class="section-heading"><div><span class="eyebrow">02 / Catalogue configuration</span><h2>A place for every piece</h2></div></div>
 <p class="muted">One value per line. These lists suggest values in the inventory form; custom values from existing products remain available. Removing a suggestion does not rename or delete products.</p>

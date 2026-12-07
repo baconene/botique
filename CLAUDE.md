@@ -77,6 +77,13 @@ consignment, without a price. `ParcelService` moves stock through `Inventory::ch
 `parcel cancelled`, reference = parcel code `PCL-00001`). Seller dashboards: `Reports/SellerInsights`; per-item reports
 (Reports → Product reports, linked from Inventory): `Reports/ProductInsights`. Reuses existing permissions: viewing needs
 inventory access, sending/returns/cancel need `stock.adjust` (no new permission keys, so the Windows app is unchanged).
+**Financials** (`/admin/financials`: Summary | Ledger | Performance; Reports → Financial recap). The ledger is derived, not
+stored: sales (+total on sale_date) and cancelled/refunded sales (−total on refund_date) from the POS tables, plus the
+Laravel-owned `pos_fin_adjustments` (manual income/expense; cancelling adds a reversal row, never deletes). Web "Cancel order"
+(`Finance\Cancellations`) marks the sale refunded through `SaleService::refund` and records `pos_sale_cancellations`.
+Every write is idempotent via `client_ref`. Accounting period start day (`Finance.periodStartDay`, default 1) and tender
+details with QR codes (`Checkout.tenderDetails`, files on the public disk under `tender-qr/`) live in `settings`.
+Code: `app/Services/Pos/Finance/`. Permissions: view `sales.view`, adjustments `settings.manage`, cancel order `refund`.
 
 Local dev uses SQLite (`web/.env`). On Forge, point `.env` at the server's MySQL. The POS tables (`products`, `sales`,
 `sale_lines`, `stock_movements`, `counters`, `settings`, `schema_info`) are owned by `MySqlStore` migrations (see the

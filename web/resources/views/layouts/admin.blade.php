@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=14">
-<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=4">
 <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 <script src="{{ asset('js/admin.js') }}?v=8" defer></script>
 </head>
@@ -24,6 +24,7 @@
 <a class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif href="{{ route('admin.dashboard') }}"><img src="{{ asset('icons/grid-1x2.svg') }}" alt="">Overview</a>
 @if($me->hasPermission('sell'))<a class="nav-item {{ request()->routeIs('admin.pos*') ? 'active' : '' }}" href="{{ route('admin.pos') }}"><img src="{{ asset('icons/bag.svg') }}" alt="">Point of sale</a>@endif
 @if($canInventory)<a class="nav-item {{ request()->routeIs('admin.inventory*') ? 'active' : '' }}" href="{{ route('admin.inventory.index') }}"><img src="{{ asset('icons/boxes.svg') }}" alt="">Inventory</a>@endif
+@if($me->hasPermission('sales.view'))<a class="nav-item {{ request()->routeIs('admin.finance.*') ? 'active' : '' }}" href="{{ route('admin.finance.summary') }}"><img src="{{ asset('icons/wallet.svg') }}" alt="">Financials</a>@endif
 @if($canInventory)<a class="nav-item {{ request()->routeIs('admin.parcels*') || request()->routeIs('admin.sellers*') ? 'active' : '' }}" href="{{ route('admin.sellers.index') }}"><img src="{{ asset('icons/send.svg') }}" alt="">Parcels &amp; sellers</a>@endif
 @if($me->hasPermission('sales.view') || $canInventory)<a class="nav-item {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route($me->hasPermission('sales.view') ? 'admin.reports.sales' : 'admin.reports.inventory') }}"><img src="{{ asset('icons/bar-chart.svg') }}" alt="">Reports</a>@endif
 <span class="nav-caption nav-secondary">YOUR BOUTIQUE</span>

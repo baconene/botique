@@ -95,6 +95,20 @@
                 <button type="button" data-m="{{ $m }}" class="{{ $m === $firstTender ? 'on' : '' }}" aria-pressed="{{ $m === $firstTender ? 'true' : 'false' }}">{{ $m }}</button>
             @endforeach
         </div>
+        @foreach ($tenderDetails as $tname => $td)
+            @if ($td['qr'] || $td['account_number'] || $td['instructions'])
+                <div class="tender-info" data-tender-info="{{ $tname }}" @if ($tname !== $firstTender) hidden @endif>
+                    @if ($td['qr'])<img src="{{ route('media.tender', $td['qr']) }}" alt="{{ $tname }} QR code for the customer to scan" width="180" height="180">@endif
+                    <div>
+                        <strong>Pay with {{ $tname }}</strong>
+                        @if ($td['account_name'])<span>{{ $td['account_name'] }}</span>@endif
+                        @if ($td['account_number'])<span class="tender-acct">{{ $td['account_number'] }}</span>@endif
+                        @if ($td['instructions'])<small>{{ $td['instructions'] }}</small>@endif
+                        @if ($td['qr'])<button type="button" class="btn small ghost" data-qr-zoom>Show big for the customer</button>@endif
+                    </div>
+                </div>
+            @endif
+        @endforeach
         <div id="cash-box" @if ($firstTender !== 'Cash') style="display:none" @endif>
             <label for="tendered">Cash received</label>
             <input id="tendered" inputmode="decimal" placeholder="Leave blank for exact amount">
@@ -137,5 +151,27 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=7"></script>
+<script src="{{ asset('js/pos.js') }}?v=8"></script>
+<script>
+// Tender QR: match the selected tender after a restored sale, and enlarge the QR for the customer.
+(() => {
+    const sync = () => { const on = document.querySelector('[data-m].on'); document.querySelectorAll('[data-tender-info]').forEach((el) => { el.hidden = !on || el.dataset.tenderInfo !== on.dataset.m; }); };
+    setTimeout(sync, 0);
+    document.addEventListener('click', (e) => {
+        const zoom = e.target.closest('[data-qr-zoom]');
+        const box = document.querySelector('.qr-zoom');
+        if (box && (e.target === box || e.target.closest('.qr-zoom button'))) { box.remove(); return; }
+        if (!zoom) return;
+        const img = zoom.closest('[data-tender-info]').querySelector('img');
+        const d = document.createElement('div');
+        d.className = 'qr-zoom'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'QR code');
+        d.innerHTML = '<figure><img alt=""><figcaption></figcaption><button type="button" class="btn">Close</button></figure>';
+        d.querySelector('img').src = img.src;
+        d.querySelector('figcaption').textContent = zoom.closest('[data-tender-info]').querySelector('strong').textContent;
+        document.body.appendChild(d);
+        d.querySelector('button').focus();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const b = document.querySelector('.qr-zoom'); if (b) b.remove(); } });
+})();
+</script>
 @endpush

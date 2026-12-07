@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
  * Kept on purpose:
  *  - staff, staff_roles, sign-in sessions and API tokens (the users);
  *  - external seller profiles (their parcels are deleted with the stock history);
+ *  - finance settings and tender QR codes (financial adjustments and order cancellations are deleted with the sales);
  *  - receipt and barcode counters, so numbers continue and an old printed receipt or label never matches a
  *    new sale or item;
  *  - store settings, unless the admin also ticks "reset store settings".
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Storage;
 class DataReset
 {
     /** Tables cleared, in a safe order (lines before sales). */
-    public const TABLES = ['pos_parcel_lines', 'pos_parcels', 'sale_lines', 'sales', 'pos_sale_requests', 'stock_movements', 'product_images', 'products'];
+    public const TABLES = ['pos_fin_adjustments', 'pos_sale_cancellations', 'pos_parcel_lines', 'pos_parcels', 'sale_lines', 'sales', 'pos_sale_requests', 'stock_movements', 'product_images', 'products'];
 
     /** What would be deleted right now. */
     public function counts(): array
@@ -42,7 +43,7 @@ class DataReset
      */
     public function backup(): array
     {
-        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines'];
+        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines', 'pos_fin_adjustments', 'pos_sale_cancellations'];
 
         return [
             'app' => 'Boutique POS',
@@ -66,6 +67,7 @@ class DataReset
                     'product_id' => $p->id, 'barcode' => $p->barcode, 'deleted_at' => now(),
                 ])->all());
             });
+            DB::table('pos_fin_adjustments')->whereNotNull('reverses_id')->delete();   // reversals point at their originals
             foreach (self::TABLES as $table) {
                 DB::table($table)->delete();
             }

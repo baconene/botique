@@ -181,6 +181,7 @@
         method = b.dataset.m;
         pick('[data-m]', b);
         $('cash-box').style.display = method === 'Cash' ? '' : 'none';
+        document.querySelectorAll('[data-tender-info]').forEach((el) => { el.hidden = el.dataset.tenderInfo !== method; });
         totals();
     }));
     document.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {

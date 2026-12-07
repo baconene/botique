@@ -7,10 +7,10 @@
             <strong class="rd-total">{{ $L::money($sale->total) }}</strong>
             <span class="muted">{{ $sale->sale_date->format('D, M j, Y · g:i A') }}</span>
         </div>
-        <span class="badge {{ $sale->refunded ? 'bad' : 'ok' }}">{{ $sale->refunded ? 'Refunded' : 'Paid' }}</span>
+        <span class="badge {{ $sale->refunded ? 'bad' : 'ok' }}">{{ $sale->refunded ? ($cancellation ? 'Cancelled' : 'Refunded') : 'Paid' }}</span>
     </div>
     @if ($sale->refunded && $sale->refund_date)
-        <p class="rd-note bad">Refunded on {{ $sale->refund_date->format('M j, Y · g:i A') }}. It is not counted in sales.</p>
+        <p class="rd-note bad">{{ $cancellation ? 'Cancelled' : 'Refunded' }} on {{ $sale->refund_date->format('M j, Y · g:i A') }}@if ($cancellation) by {{ $cancellation->staff_name ?: 'staff' }}@if ($cancellation->reason !== '') · “{{ $cancellation->reason }}”@endif @endif. It is not counted in sales; the ledger keeps the sale and a cancellation entry.</p>
     @endif
 
     <dl class="rd-facts">
@@ -51,4 +51,17 @@
     @if (trim((string) $sale->note) !== '')<p class="rd-note">Note: {{ $sale->note }}</p>@endif
 
     <a class="btn block" href="{{ route('admin.pos.receipt', $sale->code) }}" target="_blank" rel="noopener">Open printable receipt</a>
+    @if (! $sale->refunded && auth('staff')->user()->hasPermission('refund'))
+        <details class="rd-cancel">
+            <summary class="btn block danger">Cancel this order</summary>
+            <form method="post" action="{{ route('admin.sales.cancel', $sale->code) }}" onsubmit="return confirm('Cancel order {{ $sale->code }}? Its items go back into stock and {{ $L::money($sale->total) }} is taken off the ledger today. The receipt is kept.')">
+                @csrf
+                <input type="hidden" name="client_ref" value="{{ \Illuminate\Support\Str::uuid() }}">
+                <label for="cancel-reason-{{ $sale->number }}">Reason (kept on the ledger)</label>
+                <input id="cancel-reason-{{ $sale->number }}" name="reason" required maxlength="500" placeholder="e.g. customer returned the items">
+                <button class="btn block danger" type="submit">Confirm cancellation</button>
+                <small class="muted">Nothing is deleted: the sale stays, a cancellation entry of −{{ $L::money($sale->total) }} is added.</small>
+            </form>
+        </details>
+    @endif
 </div>

@@ -45,13 +45,13 @@
         @if ($products->isEmpty())
             <p class="empty-note">No items have stock on hand.</p>
         @else
-            <div class="table-scroll parcel-picker" role="region" aria-label="Items to send" tabindex="0"><table class="data"><thead><tr><th>Item</th><th>Size / colour</th><th class="num">On hand</th><th class="num">Send</th></tr></thead><tbody>
+            <div class="table-scroll parcel-picker" role="region" aria-label="Items to send" tabindex="0"><table class="data keep-table"><thead><tr><th>Item</th><th class="hide-narrow">Size / colour</th><th class="num">On hand</th><th class="num">Send</th></tr></thead><tbody>
             @foreach ($products->groupBy('category') as $category => $items)
                 <tr class="picker-group"><th colspan="4">{{ $category ?: 'Uncategorised' }}</th></tr>
                 @foreach ($items as $p)
                     <tr data-parcel-row data-search="{{ mb_strtolower($p->name.' '.$p->size.' '.$p->color.' '.$p->barcode) }}">
-                        <td><div class="item-cell"><span class="dot" style="background: {{ $L::hex($p->color) }}"></span><div><strong>{{ $p->name }}</strong><small class="cell-sub">{{ $p->barcode }}</small></div></div></td>
-                        <td>{{ trim($p->size.' / '.$p->color, ' /') ?: '—' }}</td>
+                        <td><div class="item-cell"><span class="dot" style="background: {{ $L::hex($p->color) }}"></span><div><strong>{{ $p->name }}</strong><small class="cell-sub"><span class="show-narrow">{{ trim($p->size.' / '.$p->color, ' /') }} · </span>{{ $p->barcode }}</small></div></div></td>
+                        <td class="hide-narrow">{{ trim($p->size.' / '.$p->color, ' /') ?: '—' }}</td>
                         <td class="num">{{ $p->quantity }}</td>
                         <td class="num"><input class="qty-input" type="number" name="qty[{{ $p->id }}]" value="{{ old('qty.'.$p->id) }}" min="0" max="{{ $p->quantity }}" inputmode="numeric" placeholder="0" aria-label="Pieces of {{ $p->name }} {{ $p->size }} {{ $p->color }} to send"></td>
                     </tr>
