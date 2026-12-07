@@ -81,6 +81,18 @@
             <div><dt>Note</dt><dd>{{ $parcel->note ?: '—' }}</dd></div>
         </dl></section>
     @endif
+    @if (auth('staff')->user()->hasPermission('settings.manage'))
+        <section class="panel danger-zone">
+            <h2>Delete parcel</h2>
+            <p class="muted">Removes {{ $parcel->code }} completely. @if ($holding) The {{ $holding }} {{ $holding === 1 ? 'piece' : 'pieces' }} still with the seller go back into shop stock. @endif A full copy is kept in Financials → Change history.</p>
+            <form method="post" action="{{ route('admin.parcels.destroy', $parcel->code) }}" class="stack-form" onsubmit="return confirm('Delete {{ $parcel->code }}?{{ $holding ? ' '.$holding.' pieces go back into stock.' : '' }}')">
+                @csrf @method('DELETE')
+                <div class="field"><label for="del-reason">Reason</label><input id="del-reason" name="reason" required maxlength="500" placeholder="e.g. recorded by mistake"></div>
+                @error('reason')<div class="error">{{ $message }}</div>@enderror
+                <button class="btn danger block" type="submit">Delete parcel</button>
+            </form>
+        </section>
+    @endif
     <section class="panel seller-profile compact">
         <h2><a href="{{ route('admin.sellers.show', $parcel->seller) }}">{{ $parcel->seller->name }}</a></h2>
         <dl class="profile-list">

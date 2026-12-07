@@ -6,7 +6,7 @@
     <div>
         <span class="eyebrow"><a href="{{ route('admin.finance.ledger') }}">Financials</a></span>
         <h1>Change history</h1>
-        <p class="muted">Every income and expense adjustment that was added, edited, cancelled or deleted, and every cancelled order that was deleted, with a copy before and after. These records are never changed or removed.</p>
+        <p class="muted">Every income and expense adjustment that was added, edited, cancelled or deleted, and every deleted order, parcel and external seller, with a copy before and after. These records are never changed or removed.</p>
     </div>
 </div>
 <nav class="section-tabs fin-tabs" aria-label="Financials">
@@ -20,11 +20,11 @@
     <nav class="chip-row" aria-label="Type of change">
         <a href="{{ route('admin.finance.history', array_filter(['q' => $filters['q'] ?? null])) }}" @if (empty($filters['action']) && empty($filters['subject'])) aria-current="true" @endif>All changes</a>
         @foreach ($labels as $k => $label)<a href="{{ route('admin.finance.history', array_filter(['q' => $filters['q'] ?? null, 'action' => $k])) }}" @if (($filters['action'] ?? '') === $k && empty($filters['subject'])) aria-current="true" @endif>{{ $label }}</a>@endforeach
-        <a href="{{ route('admin.finance.history', ['subject' => 'sale']) }}" @if (($filters['subject'] ?? '') === 'sale') aria-current="true" @endif>Deleted orders</a>
+        @foreach (['sale' => 'Deleted orders', 'parcel' => 'Deleted parcels', 'seller' => 'Deleted sellers'] as $sk => $sl)<a href="{{ route('admin.finance.history', ['subject' => $sk]) }}" @if (($filters['subject'] ?? '') === $sk) aria-current="true" @endif>{{ $sl }}</a>@endforeach
     </nav>
     <form method="get" class="ledger-search">
         @if (!empty($filters['action']))<input type="hidden" name="action" value="{{ $filters['action'] }}">@endif
-        <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Code, e.g. ADJ-00002 or R001007" aria-label="Find an adjustment">
+        <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Code, e.g. ADJ-00002, R001007, PCL-00001" aria-label="Find an adjustment">
         @if (!empty($filters['q']))<a class="btn ghost small" href="{{ route('admin.finance.history') }}">Show all</a>@endif
     </form>
 </div>
@@ -36,10 +36,11 @@
         @foreach ($rows as $r)
             <li class="panel audit-item audit-item-{{ $r->action }}">
                 <div class="audit-head">
-                    @php($isSale = ($r->subject ?? 'adjustment') === 'sale')
+                    @php($subj = $r->subject ?? 'adjustment')
+                    @php($isSale = $subj !== 'adjustment')
                     <span class="badge audit-{{ $r->action }}">{{ $labels[$r->action] ?? ucfirst($r->action) }}</span>
                     <strong>{{ $r->adjustment_code }}</strong>
-                    <span class="muted">@if ($isSale) Cancelled order @else{{ ucfirst(($r->after['side'] ?? $r->before['side'] ?? '')) }}{{ ($r->after['is_reversal'] ?? $r->before['is_reversal'] ?? false) ? ' · reversal' : '' }}@endif</span>
+                    <span class="muted">@if ($isSale){{ ['sale' => 'Cancelled order', 'parcel' => 'Parcel', 'seller' => 'External seller'][$subj] ?? ucfirst($subj) }}@else{{ ucfirst(($r->after['side'] ?? $r->before['side'] ?? '')) }}{{ ($r->after['is_reversal'] ?? $r->before['is_reversal'] ?? false) ? ' · reversal' : '' }}@endif</span>
                     <span class="audit-when">{{ \Illuminate\Support\Carbon::parse($r->created_at)->format('M j, Y · g:i A') }} · {{ $r->staff_name ?: 'staff' }}</span>
                 </div>
                 @if ($r->reason !== '')<p class="audit-reason">“{{ $r->reason }}”</p>@endif

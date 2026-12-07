@@ -149,6 +149,18 @@
         </dl>
         @if (trim((string) $seller->notes) !== '')<p class="profile-notes">{{ $seller->notes }}</p>@endif
     </section>
+    @if (auth('staff')->user()->hasPermission('settings.manage'))
+        <details class="panel danger-zone seller-delete">
+            <summary><h2>Delete seller</h2></summary>
+            <p class="muted">Removes {{ $seller->name }}@if ($parcels->count()) and their {{ $parcels->count() }} {{ $parcels->count() === 1 ? 'parcel' : 'parcels' }}@endif. @if ($k['holding']) The {{ $k['holding'] }} {{ $k['holding'] === 1 ? 'piece' : 'pieces' }} they still hold go back into shop stock. @endif To keep their history instead, edit the seller and untick "Active". Copies are kept in Financials → Change history.</p>
+            <form method="post" action="{{ route('admin.sellers.destroy', $seller->id) }}" class="stack-form" onsubmit="return confirm('Delete {{ addslashes($seller->name) }}{{ $parcels->count() ? ' and '.$parcels->count().' parcels' : '' }}?')">
+                @csrf @method('DELETE')
+                <div class="field"><label for="seller-del-reason">Reason</label><input id="seller-del-reason" name="reason" required maxlength="500" placeholder="e.g. no longer a partner"></div>
+                @error('reason')<div class="error">{{ $message }}</div>@enderror
+                <button class="btn danger block" type="submit">Delete seller</button>
+            </form>
+        </details>
+    @endif
     <section class="panel insight-list" aria-labelledby="insight-title">
         <h2 id="insight-title">Quick insights</h2>
         <ul>

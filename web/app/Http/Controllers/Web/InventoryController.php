@@ -130,7 +130,7 @@ class InventoryController extends Controller
     public const REASONS = [
         'sale' => 'Sold', 'refund' => 'Refunded, back in stock', 'received' => 'Received', 'adjustment' => 'Adjusted',
         'web adjust' => 'Adjusted', 'edit' => 'Count edited', 'new item' => 'Opening stock', 'stock count' => 'Opening stock (count)',
-        'parcel' => 'Sent to seller', 'parcel return' => 'Returned by seller', 'parcel cancelled' => 'Parcel cancelled, back in stock',
+        'parcel' => 'Sent to seller', 'parcel return' => 'Returned by seller', 'parcel cancelled' => 'Parcel cancelled, back in stock', 'parcel deleted' => 'Parcel deleted, back in stock',
     ];
 
     /** Product details for the inventory drawer: the item, its stock in / out history and where it sold. */

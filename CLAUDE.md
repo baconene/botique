@@ -76,7 +76,7 @@ Blade, with plain CSS/JS in `web/public` (no npm build). Demo stock: `php artisa
 consignment, without a price. `ParcelService` moves stock through `Inventory::change` (reasons `parcel`, `parcel return`,
 `parcel cancelled`, reference = parcel code `PCL-00001`). Seller dashboards: `Reports/SellerInsights`; per-item reports
 (Reports → Product reports, linked from Inventory): `Reports/ProductInsights`. Reuses existing permissions: viewing needs
-inventory access, sending/returns/cancel need `stock.adjust` (no new permission keys, so the Windows app is unchanged).
+inventory access, sending/returns/cancel need `stock.adjust` (no new permission keys, so the Windows app is unchanged). Deleting a parcel or seller needs `settings.manage` and a reason: pieces still with the seller go back into stock (reason `parcel deleted`), and a snapshot goes to `pos_fin_audit` (subject `parcel` / `seller`).
 **Financials** (`/admin/financials`: Summary | Ledger | Performance; Reports → Financial recap). The ledger is derived, not
 stored: sales (+total on sale_date) and cancelled/refunded sales (−total on refund_date) from the POS tables, plus the
 Laravel-owned `pos_fin_adjustments` (manual income/expense; cancelling adds a reversal row; active ones can be edited, and delete removes an adjustment together with its reversal). Every create/edit/cancel/delete writes a before/after JSON snapshot to `pos_fin_audit` (Financials → Change history), which the app never edits or deletes. Web "Cancel order"

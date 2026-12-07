@@ -105,6 +105,21 @@ class ParcelController extends Controller
         return redirect()->route('admin.parcels.show', $parcel)->with('status', "{$n} returned ".($n === 1 ? 'piece' : 'pieces').' put back in stock.');
     }
 
+    /** Deletes a parcel (pieces still with the seller go back into stock) after saving a copy in the change history. */
+    public function destroy(Request $request, string $code): RedirectResponse
+    {
+        $v = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => 'Say why the parcel is deleted. It is kept in the change history.']);
+        $parcel = Parcel::where('code', $code)->first();
+        $sellerId = $parcel?->seller_id;
+        $back = $this->parcels->delete($code, trim($v['reason']), $request->user('staff'));
+        if ($back === null) {
+            return redirect()->route('admin.parcels.index')->with('status', "Parcel {$code} was already deleted.");
+        }
+
+        return redirect()->to($sellerId ? route('admin.sellers.show', $sellerId) : route('admin.parcels.index'))
+            ->with('status', "Parcel {$code} deleted.".($back ? " {$back} ".($back === 1 ? 'piece' : 'pieces').' went back into stock.' : '').' A copy is kept in the change history.');
+    }
+
     public function cancel(Parcel $parcel): RedirectResponse
     {
         $n = $this->parcels->cancel($parcel);

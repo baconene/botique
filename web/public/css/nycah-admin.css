@@ -475,3 +475,7 @@
 .admin-body table.data.audit-diff { width: auto; min-width: min(560px, 100%); }
 .admin-body table.data.audit-diff th, .admin-body table.data.audit-diff td { padding: 6px 12px; font-size: 12px; }
 .admin-body table.data.audit-diff tbody th { width: 120px; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); background: transparent; }
+.seller-delete > summary { list-style: none; cursor: pointer; }
+.seller-delete > summary::-webkit-details-marker { display: none; }
+.seller-delete > summary h2 { margin: 0; font-size: 14px; color: #b42318; }
+.seller-delete[open] > summary h2 { margin-bottom: 8px; }

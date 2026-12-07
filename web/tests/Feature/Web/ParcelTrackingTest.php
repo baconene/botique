@@ -149,6 +149,39 @@ class ParcelTrackingTest extends TestCase
             ->assertSee('All sizes and colours')->assertSee(route('admin.reports.product', $sibling), false);
     }
 
+    public function test_deleting_a_parcel_or_seller_restocks_and_keeps_a_copy(): void
+    {
+        $this->actingAs($this->staff(1, 'owner'), 'staff');
+        $seller = $this->seller();
+        $p = $this->product(['quantity' => 10]);
+        $this->post('/admin/parcels', ['seller_id' => $seller->id, 'sent_on' => now()->toDateString(), 'qty' => [$p->id => 4]]);
+        $this->post('/admin/parcels', ['seller_id' => $seller->id, 'sent_on' => now()->toDateString(), 'qty' => [$p->id => 3]]);
+        $line = Parcel::where('code', 'PCL-00001')->first()->lines()->first();
+        $this->post('/admin/parcels/PCL-00001/returns', ['returned' => [$line->id => 1]]);
+        $this->assertSame(4, $p->fresh()->quantity);
+
+        $this->delete('/admin/parcels/PCL-00001', ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->delete('/admin/parcels/PCL-00001', ['reason' => 'recorded by mistake'])->assertRedirect();
+        $this->delete('/admin/parcels/PCL-00001', ['reason' => 'again'])->assertRedirect();      // already gone
+        $this->assertNull(Parcel::where('code', 'PCL-00001')->first());
+        $this->assertSame(7, $p->fresh()->quantity);                                            // the 3 still held came back
+        $snap = json_decode(DB::table('pos_fin_audit')->where('subject', 'parcel')->value('before'), true);
+        $this->assertSame(4, $snap['lines'][0]['quantity']);
+        $this->assertSame(3, $snap['restocked']);
+
+        $this->delete("/admin/sellers/{$seller->id}", ['reason' => 'no longer a partner'])->assertRedirect(route('admin.sellers.index'));
+        $this->assertNull(Seller::find($seller->id));
+        $this->assertSame(0, Parcel::count());
+        $this->assertSame(10, $p->fresh()->quantity);                                           // PCL-00002's 3 came back too
+        $this->assertSame(['parcel', 'parcel', 'seller'], DB::table('pos_fin_audit')->orderBy('id')->pluck('subject')->all());
+        $this->get('/admin/financials/history?subject=seller')->assertOk()->assertSee('Kultura Shop')->assertSee('no longer a partner');
+        $this->get('/admin/financials/history?subject=parcel')->assertOk()->assertSee('PCL-00001');
+
+        $other = $this->seller(['name' => 'Other']);
+        $this->actingAs($this->staff(4, 'clerk'), 'staff');                                      // stock clerks cannot delete
+        $this->delete("/admin/sellers/{$other->id}", ['reason' => 'x'])->assertForbidden();
+    }
+
     public function test_cashiers_cannot_open_parcels_and_clerks_without_adjust_cannot_send(): void
     {
         $seller = $this->seller();

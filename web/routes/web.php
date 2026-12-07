@@ -110,6 +110,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
         Route::get('sellers/{seller}/edit', [SellerController::class, 'edit'])->name('sellers.edit');
         Route::put('sellers/{seller}', [SellerController::class, 'update'])->name('sellers.update');
     });
+    Route::middleware('pos.can:settings.manage')->group(function () {
+        Route::delete('parcels/{code}', [ParcelController::class, 'destroy'])->name('parcels.destroy');
+        Route::delete('sellers/{seller}', [SellerController::class, 'destroy'])->whereNumber('seller')->name('sellers.destroy');
+    });
     Route::middleware('pos.can:inventory.view,inventory.edit,stock.adjust')->group(function () {
         Route::get('parcels', [ParcelController::class, 'index'])->name('parcels.index');
         Route::get('parcels/{parcel}', [ParcelController::class, 'show'])->name('parcels.show');

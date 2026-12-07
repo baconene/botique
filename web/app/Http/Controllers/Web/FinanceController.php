@@ -206,7 +206,7 @@ class FinanceController extends Controller
     /** Financials → Change history: every create / edit / cancel / delete of an adjustment, with snapshots. */
     public function history(Request $request): View
     {
-        $v = $request->validate(['q' => ['nullable', 'string', 'max:30'], 'action' => ['nullable', 'in:created,edited,cancelled,deleted'], 'subject' => ['nullable', 'in:adjustment,sale']]);
+        $v = $request->validate(['q' => ['nullable', 'string', 'max:30'], 'action' => ['nullable', 'in:created,edited,cancelled,deleted'], 'subject' => ['nullable', 'in:adjustment,sale,parcel,seller']]);
         $rows = DB::table('pos_fin_audit')->orderByDesc('id')
             ->when($v['q'] ?? null, fn ($q, $code) => $q->where('adjustment_code', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $code).'%'))
             ->when($v['action'] ?? null, fn ($q, $a) => $q->where('action', $a))
@@ -215,12 +215,55 @@ class FinanceController extends Controller
         $rows->getCollection()->transform(function ($r) {
             $r->before = $r->before ? json_decode($r->before, true) : null;
             $r->after = $r->after ? json_decode($r->after, true) : null;
-            $r->changes = ($r->subject ?? 'adjustment') === 'sale' ? self::saleSummary($r->before) : self::diff($r->before, $r->after);
+            $r->changes = match ($r->subject ?? 'adjustment') {
+                'sale' => self::saleSummary($r->before),
+                'parcel' => self::parcelSummary($r->before),
+                'seller' => self::sellerSummary($r->before),
+                default => self::diff($r->before, $r->after),
+            };
 
             return $r;
         });
 
         return view('admin.finance.history', ['rows' => $rows, 'filters' => $v, 'canAdjust' => auth('staff')->user()->hasPermission('settings.manage')]);
+    }
+
+    /** What a deleted parcel was. */
+    public static function parcelSummary(?array $snap): array
+    {
+        if (! $snap || empty($snap['parcel'])) {
+            return [];
+        }
+        $p = $snap['parcel'];
+        $lines = collect($snap['lines'] ?? []);
+
+        return [
+            'Seller' => [($snap['seller']['name'] ?? '') ?: '—', null],
+            'Sent on' => [substr((string) ($p['sent_on'] ?? ''), 0, 10), null],
+            'Status' => [\App\Models\Pos\Parcel::STATUSES[$p['status'] ?? ''] ?? ($p['status'] ?? '—'), null],
+            'Courier' => [trim(($p['courier'] ?? '').' '.($p['tracking_no'] ?? '')) ?: '—', null],
+            'Pieces' => [$lines->sum('quantity').' sent · '.$lines->sum('returned').' returned', null],
+            'Items' => [$lines->map(fn ($l) => $l['quantity'].' × '.$l['name'].(trim(($l['size'] ?? '').' '.($l['color'] ?? '')) !== '' ? ' ('.trim($l['size'].' '.$l['color']).')' : ''))->implode('; ') ?: '—', null],
+            'Back in stock' => [(string) ($snap['restocked'] ?? 0).' pieces', null],
+        ];
+    }
+
+    /** What a deleted seller was. */
+    public static function sellerSummary(?array $snap): array
+    {
+        if (! $snap || empty($snap['seller'])) {
+            return [];
+        }
+        $s = $snap['seller'];
+
+        return array_filter([
+            'Name' => [$s['name'] ?? '—', null],
+            'Contact' => [trim(($s['contact_person'] ?? '').' '.($s['phone'] ?? '').' '.($s['email'] ?? '')) ?: '—', null],
+            'Sells on' => [($s['platform'] ?? '') ?: '—', null],
+            'Address' => [($s['address'] ?? '') ?: '—', null],
+            'Parcels deleted' => [implode(', ', $snap['parcels_deleted'] ?? []) ?: 'None', null],
+            'Back in stock' => [(string) ($snap['restocked'] ?? 0).' pieces', null],
+        ]);
     }
 
     /** What a deleted order was: Field => [value, null], in the same shape as diff(). */

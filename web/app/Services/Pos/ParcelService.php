@@ -5,6 +5,7 @@ namespace App\Services\Pos;
 use App\Models\Pos\Parcel;
 use App\Models\Pos\ParcelLine;
 use App\Models\Pos\Product;
+use App\Models\Pos\Seller;
 use App\Models\Pos\Staff;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,6 +17,9 @@ use Illuminate\Validation\ValidationException;
  *  - send     → −quantity, reason "parcel"            (pieces leave the shop)
  *  - return   → +returned, reason "parcel return"      (seller sends pieces back)
  *  - cancel   → +what the seller still had, reason "parcel cancelled"
+ *  - delete   → +what the seller still had, reason "parcel deleted", then the parcel and its lines are removed
+ *               after a full snapshot is saved to pos_fin_audit (subject "parcel"). Deleting a seller deletes
+ *               their parcels the same way and snapshots the seller (subject "seller").
  */
 class ParcelService
 {
@@ -151,6 +155,76 @@ class ParcelService
 
             return $total;
         });
+    }
+
+    /**
+     * Deletes a parcel: pieces the seller still holds go back into stock, then the parcel is removed.
+     *
+     * @return int|null pieces put back, or null when the parcel was already deleted
+     */
+    public function delete(string $code, string $reason, Staff $staff): ?int
+    {
+        return DB::transaction(function () use ($code, $reason, $staff) {
+            $parcel = Parcel::with('lines', 'seller')->where('code', $code)->lockForUpdate()->first();
+            if (! $parcel) {
+                return null;
+            }
+            $back = 0;
+            if (! $parcel->isCancelled()) {
+                foreach ($parcel->lines as $line) {
+                    if ($line->withSeller() > 0) {
+                        $this->restock($line->product_id, $line->withSeller(), 'parcel deleted', $parcel->code);
+                        $back += $line->withSeller();
+                    }
+                }
+            }
+            $this->snapshot('parcel', $parcel->id, $parcel->code, [
+                'parcel' => $parcel->only(['id', 'code', 'seller_id', 'sent_on', 'courier', 'tracking_no', 'status', 'delivered_on', 'cancelled_at', 'note', 'staff_name', 'created_at']),
+                'seller' => $parcel->seller?->only(['id', 'name', 'platform', 'contact_person', 'phone']),
+                'lines' => $parcel->lines->map(fn ($l) => $l->only(['product_id', 'barcode', 'name', 'category', 'size', 'color', 'quantity', 'returned']))->all(),
+                'restocked' => $back,
+            ], $reason, $staff);
+            $parcel->lines()->delete();
+            $parcel->delete();
+
+            return $back;
+        });
+    }
+
+    /**
+     * Deletes an external seller and all their parcels (each one as in delete()).
+     *
+     * @return array{parcels:int, restocked:int}|null null when the seller was already deleted
+     */
+    public function deleteSeller(int $sellerId, string $reason, Staff $staff): ?array
+    {
+        return DB::transaction(function () use ($sellerId, $reason, $staff) {
+            $seller = Seller::whereKey($sellerId)->lockForUpdate()->first();
+            if (! $seller) {
+                return null;
+            }
+            $codes = $seller->parcels()->orderBy('id')->pluck('code')->all();
+            $restocked = 0;
+            foreach ($codes as $code) {
+                $restocked += (int) $this->delete($code, 'Seller '.$seller->name.' deleted'.($reason !== '' ? ': '.$reason : ''), $staff);
+            }
+            $this->snapshot('seller', $seller->id, 'SLR-'.str_pad((string) $seller->id, 5, '0', STR_PAD_LEFT), [
+                'seller' => $seller->toArray(), 'parcels_deleted' => $codes, 'restocked' => $restocked,
+            ], $reason, $staff);
+            $seller->delete();
+
+            return ['parcels' => count($codes), 'restocked' => $restocked];
+        });
+    }
+
+    /** Saves a full copy of what is deleted in the change history (pos_fin_audit). */
+    private function snapshot(string $subject, int $id, string $code, array $data, string $reason, Staff $staff): void
+    {
+        DB::table('pos_fin_audit')->insert([
+            'subject' => $subject, 'adjustment_id' => $id, 'adjustment_code' => mb_substr($code, 0, 20), 'action' => 'deleted',
+            'before' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR), 'after' => null,
+            'reason' => mb_substr($reason, 0, 500), 'staff_id' => $staff->id, 'staff_name' => $staff->cashierName(), 'created_at' => now(),
+        ]);
     }
 
     /** Puts pieces back on an item. If the item was deleted meanwhile, the pieces are only counted on the parcel. */

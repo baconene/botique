@@ -70,6 +70,22 @@ class SellerController extends Controller
         return redirect()->route('admin.sellers.show', $seller)->with('status', 'Seller details saved.');
     }
 
+    /** Deletes the seller and their parcels (pieces they still hold go back into stock), keeping copies in the change history. */
+    public function destroy(Request $request, \App\Services\Pos\ParcelService $parcels, int $seller): RedirectResponse
+    {
+        $v = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => 'Say why the seller is deleted. It is kept in the change history.']);
+        $name = Seller::whereKey($seller)->value('name');
+        $r = $parcels->deleteSeller($seller, trim($v['reason']), $request->user('staff'));
+        if ($r === null) {
+            return redirect()->route('admin.sellers.index')->with('status', 'That seller was already deleted.');
+        }
+
+        return redirect()->route('admin.sellers.index')->with('status', "{$name} deleted"
+            .($r['parcels'] ? " with {$r['parcels']} ".($r['parcels'] === 1 ? 'parcel' : 'parcels') : '').'.'
+            .($r['restocked'] ? " {$r['restocked']} ".($r['restocked'] === 1 ? 'piece' : 'pieces').' went back into stock.' : '')
+            .' Copies are kept in the change history.');
+    }
+
     private function validated(Request $request): array
     {
         $v = $request->validate([
