@@ -57,7 +57,7 @@
                 <li>
                     <strong class="pd-qty {{ $m->change_qty > 0 ? 'pd-in' : 'pd-out' }}" aria-label="{{ $m->change_qty > 0 ? 'In' : 'Out' }} {{ abs($m->change_qty) }}">{{ $m->change_qty > 0 ? '+' : '−' }}{{ abs($m->change_qty) }}</strong>
                     <span class="pd-what">
-                        {{ $m->label }}@if ($m->sale_code) · <a href="{{ route('admin.pos.receipt', $m->sale_code) }}" target="_blank" rel="noopener">{{ $m->sale_code }}</a>@endif
+                        {{ $m->label }}@if ($m->parcel_code) · <a href="{{ route('admin.parcels.show', $m->parcel_code) }}">{{ $m->parcel_code }}</a>@endif @if ($m->sale_code) · <a href="{{ route('admin.pos.receipt', $m->sale_code) }}" target="_blank" rel="noopener">{{ $m->sale_code }}</a>@endif
                         @if ($m->channel)<span class="badge pd-ch">{{ $m->channel }}</span>@endif
                         <small>{{ \Illuminate\Support\Carbon::parse($m->created)->format('M j, Y · g:i A') }}@if (trim((string) $m->terminal) !== '') · {{ $m->terminal }}@endif</small>
                     </span>
@@ -83,6 +83,7 @@
                 <button class="btn" type="submit">Adjust stock</button>
             </form>
         @endif
+        <a class="btn ghost" href="{{ route('admin.reports.product', $product) }}">Full product report</a>
         @if ($canEdit)<a class="btn ghost" href="{{ route('admin.inventory.edit', $product) }}">Edit item</a>@endif
     </div>
 </div>

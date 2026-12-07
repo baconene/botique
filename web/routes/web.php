@@ -2,8 +2,11 @@
 
 use App\Http\Controllers\Web\AdminController;
 use App\Http\Controllers\Web\InventoryController;
+use App\Http\Controllers\Web\ParcelController;
 use App\Http\Controllers\Web\PosController;
+use App\Http\Controllers\Web\ProductReportController;
 use App\Http\Controllers\Web\ReportController;
+use App\Http\Controllers\Web\SellerController;
 use App\Http\Controllers\Web\SettingsController;
 use App\Http\Controllers\Web\StaffAuthController;
 use App\Http\Controllers\Web\StorefrontController;
@@ -64,4 +67,29 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
         Route::delete('inventory/{product}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
     });
     Route::post('inventory/{product}/adjust', [InventoryController::class, 'adjust'])->middleware('pos.can:stock.adjust')->name('inventory.adjust');
+
+    // Reports → Products (per-item report, linked from Inventory).
+    Route::middleware('pos.can:inventory.view,inventory.edit,stock.adjust,sales.view')->group(function () {
+        Route::get('reports/products', [ProductReportController::class, 'index'])->name('reports.products');
+        Route::get('reports/products/{product}', [ProductReportController::class, 'show'])->name('reports.product');
+    });
+
+    // Parcel tracking: stock sent to external sellers. Viewing needs inventory access; sending moves stock.
+    Route::middleware('pos.can:stock.adjust')->group(function () {
+        Route::get('parcels/new', [ParcelController::class, 'create'])->name('parcels.create');
+        Route::post('parcels', [ParcelController::class, 'store'])->name('parcels.store');
+        Route::put('parcels/{parcel}', [ParcelController::class, 'update'])->name('parcels.update');
+        Route::post('parcels/{parcel}/returns', [ParcelController::class, 'returns'])->name('parcels.returns');
+        Route::post('parcels/{parcel}/cancel', [ParcelController::class, 'cancel'])->name('parcels.cancel');
+        Route::get('sellers/new', [SellerController::class, 'create'])->name('sellers.create');
+        Route::post('sellers', [SellerController::class, 'store'])->name('sellers.store');
+        Route::get('sellers/{seller}/edit', [SellerController::class, 'edit'])->name('sellers.edit');
+        Route::put('sellers/{seller}', [SellerController::class, 'update'])->name('sellers.update');
+    });
+    Route::middleware('pos.can:inventory.view,inventory.edit,stock.adjust')->group(function () {
+        Route::get('parcels', [ParcelController::class, 'index'])->name('parcels.index');
+        Route::get('parcels/{parcel}', [ParcelController::class, 'show'])->name('parcels.show');
+        Route::get('sellers', [SellerController::class, 'index'])->name('sellers.index');
+        Route::get('sellers/{seller}', [SellerController::class, 'show'])->name('sellers.show');
+    });
 });

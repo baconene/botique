@@ -6,7 +6,6 @@
     $s = $summary;
     $pct = fn ($v) => $v === null ? '—' : (round($v) == $v ? (int) $v : round($v, 1)).'%';
     $query = request()->except('page');
-    $secondary = ($filters['stock'] ?? 'all') !== 'all' || ($filters['cost'] ?? 'all') !== 'all' || ($filters['category'] ?? '') !== '';
 @endphp
 @section('content')
 <div class="page-head">
@@ -22,10 +21,11 @@
 </div>
 @include('admin.reports.nav')
 
-<form class="panel inv-filters" method="get">
-    <div class="field inv-search"><label for="q">Find an item</label><input type="search" id="q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Name, barcode, brand, size or color" maxlength="200"></div>
-    <details class="inv-more" @if ($secondary) open @endif>
-        <summary>More filters @if ($secondary)<span class="badge">On</span>@endif</summary>
+@php($filterCount = (($filters['q'] ?? '') !== '' ? 1 : 0) + (($filters['category'] ?? '') !== '' ? 1 : 0) + (($filters['stock'] ?? 'all') !== 'all' ? 1 : 0) + (($filters['cost'] ?? 'all') !== 'all' ? 1 : 0))
+<details class="panel filter-fold" @if ($filterCount) open @endif>
+    <summary><span>Filters</span>@if ($filterCount)<span class="badge">{{ $filterCount }} on</span>@else<span class="muted">Search, category, stock status, cost</span>@endif</summary>
+    <form class="inv-filters" method="get">
+        <div class="field inv-search"><label for="q">Find an item</label><input type="search" id="q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Name, barcode, brand, size or color" maxlength="200"></div>
         <div class="inv-more-grid">
             <div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">All categories</option>@foreach ($categories as $category)<option @selected(($filters['category'] ?? '') === $category)>{{ $category }}</option>@endforeach</select></div>
             <div class="field"><label for="stock">Stock status</label><select id="stock" name="stock">
@@ -40,9 +40,9 @@
                 <option value="check" @selected(($filters['cost'] ?? '') === 'check')>Cost above price</option>
             </select></div>
         </div>
-    </details>
-    <div class="inv-actions"><button class="btn accent">Show items</button><a class="btn ghost" href="{{ route('admin.reports.inventory') }}">Reset</a></div>
-</form>
+        <div class="inv-actions"><button class="btn accent">Show items</button><a class="btn ghost" href="{{ route('admin.reports.inventory') }}">Reset</a></div>
+    </form>
+</details>
 
 <section class="metric-grid report-kpis kpi-4" aria-label="Stock value">
     <div class="stat featured"><span>Units on hand</span><strong>{{ number_format($s['units']) }}</strong><small>{{ $s['skus'] }} {{ $s['skus'] === 1 ? 'SKU' : 'SKUs' }} (size / color variants)</small></div>
@@ -88,7 +88,7 @@
     <div class="table-scroll" role="region" aria-label="Stock by SKU" tabindex="0"><table class="data compact-cards"><thead><tr><th>Item / barcode</th><th>Category</th><th>Size / color</th><th class="num">On hand</th><th class="num">Unit cost</th><th class="num">Extended cost</th><th class="num">Retail value</th><th>Flags</th></tr></thead><tbody>
     @forelse ($products as $p)
         <tr>
-            <td><strong>{{ $p->name }}</strong><small class="cell-sub">{{ $p->barcode }}</small></td>
+            <td><a href="{{ route('admin.reports.product', $p->id) }}"><strong>{{ $p->name }}</strong></a><small class="cell-sub">{{ $p->barcode }}</small></td>
             <td>{{ $p->category_label }}</td>
             <td>{{ $p->variant ?: '—' }}</td>
             <td class="num"><span class="badge {{ $p->quantity <= 0 ? 'bad' : ($p->low ? 'warn' : 'ok') }}">{{ $p->quantity }}</span><small class="cell-sub">reorder at {{ $p->reorder_level }}</small></td>

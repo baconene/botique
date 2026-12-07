@@ -72,6 +72,11 @@ The same app serves the **public storefront** (`/`, `/shop`, live stock grouped 
 `staff` (the `Staff` model is Authenticatable, but passwords are checked with `PasswordHasher`) plus `staff.session` and the
 `pos.can:` middleware. Item writes go through `ProductService` and sales through `SaleService`, shared with the API. Views are
 Blade, with plain CSS/JS in `web/public` (no npm build). Demo stock: `php artisan pos:demo-data`.
+**Parcel tracking** (Laravel-owned `pos_sellers`, `pos_parcels`, `pos_parcel_lines`): stock sent to external sellers on
+consignment, without a price. `ParcelService` moves stock through `Inventory::change` (reasons `parcel`, `parcel return`,
+`parcel cancelled`, reference = parcel code `PCL-00001`). Seller dashboards: `Reports/SellerInsights`; per-item reports
+(Reports → Product reports, linked from Inventory): `Reports/ProductInsights`. Reuses existing permissions: viewing needs
+inventory access, sending/returns/cancel need `stock.adjust` (no new permission keys, so the Windows app is unchanged).
 
 Local dev uses SQLite (`web/.env`). On Forge, point `.env` at the server's MySQL. The POS tables (`products`, `sales`,
 `sale_lines`, `stock_movements`, `counters`, `settings`, `schema_info`) are owned by `MySqlStore` migrations (see the

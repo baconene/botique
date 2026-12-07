@@ -33,9 +33,6 @@
     </div>
 </section>
 
-<div class="ny-marquee" aria-hidden="true"><div>
-    @for ($i = 0; $i < 2; $i++)<span>Semi-crop tees</span><span>Unisex graphic tees</span><span>XS to 3XL</span><span>Wear your story</span>@endfor
-</div></div>
 
 {{-- ============ CATEGORIES ============ --}}
 <section class="ny-section" aria-labelledby="cats-title">

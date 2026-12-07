@@ -15,6 +15,9 @@
     @if ($canEdit)<a class="btn accent" href="{{ route('admin.inventory.create') }}">+ Add item</a>@endif
 </div>
 
+@php($invFilters = (($filters['q'] ?? '') !== '' ? 1 : 0) + (($filters['category'] ?? '') !== '' ? 1 : 0) + (!empty($filters['low']) ? 1 : 0))
+<details class="filter-fold inv-fold" @if ($invFilters) open @endif>
+    <summary><span>Search &amp; filters</span>@if ($invFilters)<span class="badge">{{ $invFilters }} on</span>@else<span class="muted">Name, barcode, category, low stock</span>@endif</summary>
 <form class="toolbar inv-toolbar" method="get" action="{{ route('admin.inventory.index') }}" role="search">
     <div class="tb-search">
         <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name, barcode, brand, size, color" aria-label="Search inventory" enterkeyhint="search">
@@ -30,6 +33,7 @@
         </label>
     </div>
 </form>
+</details>
 
 <div class="panel table-panel" style="padding: 0">
     <table class="data inv-list">
@@ -57,6 +61,7 @@
                 </td>
                 <td class="c-act">
                     <div class="actions">
+                        <a class="btn small ghost" href="{{ route('admin.reports.product', $p) }}" title="Sales, parcels and stock history of this item">Report</a>
                         @if ($canAdjust)
                             <form class="adjust" method="post" action="{{ route('admin.inventory.adjust', $p) }}" title="Receive (+) or remove (−) stock">
                                 @csrf

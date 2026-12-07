@@ -28,6 +28,7 @@
 <div class="quick-grid section-space">
 @if($staff->hasPermission('sell'))<a class="quick-card" href="{{ route('admin.pos') }}"><img src="{{ asset('icons/bag.svg') }}" alt=""><div><h3>Point of sale</h3><p>From first scan to final receipt.</p></div><span aria-hidden="true">01</span></a>@endif
 @if($canInventory)<a class="quick-card" href="{{ route('admin.inventory.index') }}"><img src="{{ asset('icons/boxes.svg') }}" alt=""><div><h3>Online inventory</h3><p>{{ $productCount }} variants · {{ number_format($units) }} units on hand</p></div><span aria-hidden="true">02</span></a>@endif
+@if($canInventory)<a class="quick-card" href="{{ route('admin.sellers.index') }}"><img src="{{ asset('icons/send.svg') }}" alt=""><div><h3>Parcels &amp; sellers</h3><p>Stock sent to external sellers, and what they still hold.</p></div><span aria-hidden="true">03</span></a>@endif
 </div>
 @if($stats)
 <section class="panel"><div class="section-heading"><h2>Latest sales</h2><a class="text-link" href="{{ route('admin.reports.sales') }}">View all</a></div>

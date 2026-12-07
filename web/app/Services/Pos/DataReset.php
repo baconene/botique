@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * Kept on purpose:
  *  - staff, staff_roles, sign-in sessions and API tokens (the users);
+ *  - external seller profiles (their parcels are deleted with the stock history);
  *  - receipt and barcode counters, so numbers continue and an old printed receipt or label never matches a
  *    new sale or item;
  *  - store settings, unless the admin also ticks "reset store settings".
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
 class DataReset
 {
     /** Tables cleared, in a safe order (lines before sales). */
-    public const TABLES = ['sale_lines', 'sales', 'pos_sale_requests', 'stock_movements', 'product_images', 'products'];
+    public const TABLES = ['pos_parcel_lines', 'pos_parcels', 'sale_lines', 'sales', 'pos_sale_requests', 'stock_movements', 'product_images', 'products'];
 
     /** What would be deleted right now. */
     public function counts(): array
@@ -41,7 +42,7 @@ class DataReset
      */
     public function backup(): array
     {
-        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters'];
+        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines'];
 
         return [
             'app' => 'Boutique POS',
