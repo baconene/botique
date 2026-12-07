@@ -8,12 +8,13 @@
         <h1>External sellers</h1>
         <p class="muted">Partners who sell Nycah pieces for us. Stock sent to them is tracked per parcel, without a price.</p>
     </div>
+    <div class="report-actions">
+        @include('admin.parcels.help')
     @if ($canSend)
-        <div class="report-actions">
             <a class="btn ghost" href="{{ route('admin.sellers.create') }}">+ Add seller</a>
             @if ($sellers->count())<a class="btn accent" href="{{ route('admin.parcels.create') }}">Send a parcel</a>@endif
-        </div>
     @endif
+    </div>
 </div>
 @include('admin.parcels.nav')
 
@@ -38,7 +39,7 @@
     <div class="panel empty-state">
         <h2>No external sellers yet</h2>
         <p class="muted">Add a seller profile, then record each parcel you send them. Their dashboard shows what they received, when, and what they still hold.</p>
-        @if ($canSend)<a class="btn accent" href="{{ route('admin.sellers.create') }}">+ Add the first seller</a>@endif
+        <div class="form-actions" style="justify-content:center">@if ($canSend)<a class="btn accent" href="{{ route('admin.sellers.create') }}">+ Add the first seller</a>@endif<button type="button" class="btn ghost" data-help-open>See how it works</button></div>
     </div>
 @else
     <div class="seller-grid">

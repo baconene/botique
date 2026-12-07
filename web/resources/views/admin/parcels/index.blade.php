@@ -9,7 +9,7 @@
         <h1>Parcels</h1>
         <p class="muted">Every shipment of stock to an external seller. Sending takes the pieces out of shop stock.</p>
     </div>
-    @if ($canSend && $sellers->count())<a class="btn accent" href="{{ route('admin.parcels.create') }}">Send a parcel</a>@endif
+    <div class="report-actions">@include('admin.parcels.help')@if ($canSend && $sellers->count())<a class="btn accent" href="{{ route('admin.parcels.create') }}">Send a parcel</a>@endif</div>
 </div>
 @include('admin.parcels.nav')
 

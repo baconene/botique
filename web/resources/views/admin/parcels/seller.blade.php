@@ -15,13 +15,14 @@
         <h1>{{ $seller->name }}</h1>
         <p class="muted">{{ $seller->platform ?: 'External seller' }} · {{ $k['parcels'] }} {{ $k['parcels'] === 1 ? 'parcel' : 'parcels' }} since {{ $d($k['first_sent']) }}</p>
     </div>
+    <div class="report-actions">
+        @include('admin.parcels.help')
     @if ($canSend)
-        <div class="report-actions">
             <a class="btn ghost" href="{{ route('admin.sellers.edit', $seller) }}">Edit details</a>
             @if ($seller->active)<a class="btn accent" href="{{ route('admin.parcels.create', ['seller' => $seller->id]) }}">Send a parcel</a>@endif
             <button type="button" class="btn ghost print-report">Print</button>
-        </div>
     @endif
+    </div>
 </div>
 
 <div class="seller-layout">

@@ -8,6 +8,7 @@
         <h1>Send a parcel</h1>
         <p class="muted">Choose the seller, then enter how many pieces of each item go in the box. They are taken out of shop stock when you save.</p>
     </div>
+    <div class="report-actions">@include('admin.parcels.help')</div>
 </div>
 
 @if ($sellers->isEmpty())

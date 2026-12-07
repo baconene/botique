@@ -14,7 +14,7 @@
         <h1>{{ $parcel->code }} <span class="badge {{ $badge }} title-badge">{{ $parcel->statusLabel() }}</span></h1>
         <p class="muted">Sent {{ $parcel->sent_on->format('l, M j, Y') }} by {{ $parcel->staff_name ?: 'staff' }}@if ($parcel->delivered_on) · delivered {{ $parcel->delivered_on->format('M j, Y') }}@endif @if ($parcel->cancelled_at) · cancelled {{ $parcel->cancelled_at->format('M j, Y') }}@endif</p>
     </div>
-    <div class="report-actions"><button type="button" class="btn ghost print-report">Print packing list</button></div>
+    <div class="report-actions">@include('admin.parcels.help')<button type="button" class="btn ghost print-report">Print packing list</button></div>
 </div>
 
 <section class="metric-grid report-kpis kpi-4" aria-label="Parcel totals">
