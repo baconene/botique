@@ -40,6 +40,7 @@
                 <span class="badge {{ $tone[$e->kind] }}">{{ $kinds[$e->kind] }}</span>
                 @if ($e->sale_number)<a href="{{ route('admin.pos.receipt', $e->ref) }}" target="_blank" rel="noopener"><strong>{{ $e->ref }}</strong></a>@else<strong>{{ $e->ref }}</strong>@endif
                 @if ($e->cancelled)<span class="badge">{{ $e->kind === 'sale' ? 'Cancelled later' : 'Cancelled' }}</span>@endif
+                @if (! empty($e->edited))<a class="badge edited-badge" href="{{ route('admin.finance.history', ['q' => $e->ref]) }}" title="See what changed">Edited</a>@endif
                 <small class="cell-sub">{{ $e->description }}@if ($e->staff && $e->kind !== 'sale') · {{ $e->staff }}@endif</small>
             </td>
             <td>{{ $e->category }}</td>
@@ -48,16 +49,28 @@
             <td class="num amt-out">{{ $e->amount < 0 ? $m(-$e->amount) : '' }}</td>
             <td class="num ledger-balance">{{ $sm($e->balance) }}</td>
             <td class="num">
-                @if ($canAdjust && $e->adjustment_id && $e->kind !== 'reversal' && ! $e->cancelled)
+                @if ($canAdjust && $e->adjustment_id)
+                    @php($active = $e->kind !== 'reversal' && ! $e->cancelled)
                     <details class="ledger-cancel">
-                        <summary class="btn small ghost">Cancel</summary>
-                        <form class="ledger-cancel-form" method="post" action="{{ route('admin.finance.adjustments.cancel', $e->adjustment_id) }}">
-                            @csrf
-                            <input type="hidden" name="client_ref" value="{{ \Illuminate\Support\Str::uuid() }}">
-                            <label>Why cancel {{ $e->ref }}?<input name="reason" maxlength="500" placeholder="e.g. entered twice"></label>
-                            <button class="btn small danger" type="submit">Add reversal</button>
-                            <small class="muted">The entry stays; a reversal of {{ $sm(-$e->amount) }} is added today.</small>
-                        </form>
+                        <summary class="btn small ghost">Manage</summary>
+                        <div class="ledger-cancel-form ledger-manage">
+                            @if ($active)
+                                <a class="btn small ghost block" href="{{ route('admin.finance.adjustments.edit', $e->adjustment_id) }}">Edit {{ $e->ref }}</a>
+                                <form method="post" action="{{ route('admin.finance.adjustments.cancel', $e->adjustment_id) }}">
+                                    @csrf
+                                    <input type="hidden" name="client_ref" value="{{ \Illuminate\Support\Str::uuid() }}">
+                                    <label>Cancel with a reversal<input name="reason" maxlength="500" placeholder="Reason (optional)"></label>
+                                    <button class="btn small block" type="submit">Cancel (keeps both rows)</button>
+                                </form>
+                            @endif
+                            <form method="post" action="{{ route('admin.finance.adjustments.destroy', $e->adjustment_id) }}"
+                                  onsubmit="return confirm('Delete {{ $e->ref }}{{ $e->kind === 'reversal' || $e->cancelled ? ' and its cancellation' : '' }}? It disappears from the ledger; a copy is kept in the change history.')">
+                                @csrf @method('DELETE')
+                                <label>Delete{{ $e->kind === 'reversal' || $e->cancelled ? ' (with its cancellation pair)' : '' }}<input name="reason" required maxlength="500" placeholder="Reason (required)"></label>
+                                <button class="btn small danger block" type="submit">Delete</button>
+                            </form>
+                            <a class="text-link" href="{{ route('admin.finance.history', ['q' => $e->ref]) }}">Change history</a>
+                        </div>
                     </details>
                 @elseif ($canCancelSale && $e->kind === 'sale' && ! $e->cancelled)
                     <details class="ledger-cancel">
@@ -81,5 +94,5 @@
     </tbody></table></div>
 </div>
 @include('admin.reports.pagination', ['paginator' => $entries])
-<p class="report-note">Newest first. Balance = opening balance + every entry up to that row, in date order. Records are never deleted: a cancelled order or adjustment keeps its row and gets an opposite entry dated when it was cancelled. Type and search filters only hide rows; balances always include every entry.</p>
+<p class="report-note">Newest first. Balance = opening balance + every entry up to that row, in date order. Cancelling keeps the row and adds an opposite entry dated when it was cancelled. Editing or deleting an adjustment saves a copy of it in the change history first. Type and search filters only hide rows; balances always include every entry.</p>
 @endsection

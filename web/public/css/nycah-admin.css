@@ -442,3 +442,36 @@
 @media (min-width: 1001px) {
   .admin-body .step-pay .complete-btn { position: sticky; bottom: 0; box-shadow: 0 -10px 16px #fff; }
 }
+
+/* ---------- Financials: manage menu and change history ---------- */
+.ledger-manage { gap: 10px; }
+.ledger-manage form { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ledger-manage .btn.block { width: 100%; justify-content: center; }
+.edited-badge { background: #eef2ff; color: #3b4cb8; margin-left: 4px; }
+.audit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.audit-item { border-left: 4px solid #c9c2d6; }
+.audit-item-edited { border-left-color: #6b7fe0; }
+.audit-item-deleted { border-left-color: #e3816f; }
+.audit-item-cancelled { border-left-color: #f2c66d; }
+.audit-item-created { border-left-color: #59c2a8; }
+.audit-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.audit-when { margin-left: auto; color: var(--muted); font-size: 12px; }
+.audit-reason { margin: 8px 0 0; font-style: italic; }
+.audit-diff { margin-top: 10px; }
+.audit-diff th { width: 120px; }
+.audit-old { color: #b42318; text-decoration: line-through; }
+.audit-new { color: #1e8450; font-weight: 600; }
+.badge.audit-edited { background: #eef2ff; color: #3b4cb8; }
+.badge.audit-deleted { background: #fdecea; color: #b42318; }
+.badge.audit-cancelled { background: #fdf3dc; color: #9a6200; }
+.badge.audit-created { background: #e6f4ec; color: #155e39; }
+.audit-raw { margin-top: 10px; }
+.audit-raw summary { cursor: pointer; font-size: 12px; color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
+.audit-json { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.audit-json pre { background: #f6f4fa; border-radius: 10px; padding: 10px; font-size: 11px; overflow: auto; max-height: 260px; margin: 4px 0 0; }
+.audit-json h4 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.audit-mini { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12px; }
+@media (max-width: 760px) { .audit-when { margin-left: 0; width: 100%; } }
+.admin-body table.data.audit-diff { width: auto; min-width: min(560px, 100%); }
+.admin-body table.data.audit-diff th, .admin-body table.data.audit-diff td { padding: 6px 12px; font-size: 12px; }
+.admin-body table.data.audit-diff tbody th { width: 120px; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); background: transparent; }

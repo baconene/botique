@@ -78,12 +78,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
         Route::get('financials/ledger', [FinanceController::class, 'ledger'])->name('finance.ledger');
         Route::get('financials/ledger/export', [FinanceController::class, 'ledgerExport'])->name('finance.ledger.export');
         Route::get('financials/performance', [FinanceController::class, 'performance'])->name('finance.performance');
+        Route::get('financials/history', [FinanceController::class, 'history'])->name('finance.history');
         Route::get('reports/financials', [FinanceController::class, 'recap'])->name('reports.financials');
     });
     Route::middleware('pos.can:settings.manage')->group(function () {
         Route::get('financials/adjustments/{side}/new', [FinanceController::class, 'createAdjustment'])->whereIn('side', ['income', 'expense'])->name('finance.adjustments.create');
         Route::post('financials/adjustments/{side}', [FinanceController::class, 'storeAdjustment'])->whereIn('side', ['income', 'expense'])->name('finance.adjustments.store');
         Route::post('financials/adjustments/{adjustment}/cancel', [FinanceController::class, 'cancelAdjustment'])->whereNumber('adjustment')->name('finance.adjustments.cancel');
+        Route::get('financials/adjustments/{adjustment}/edit', [FinanceController::class, 'editAdjustment'])->whereNumber('adjustment')->name('finance.adjustments.edit');
+        Route::put('financials/adjustments/{adjustment}', [FinanceController::class, 'updateAdjustment'])->whereNumber('adjustment')->name('finance.adjustments.update');
+        Route::delete('financials/adjustments/{adjustment}', [FinanceController::class, 'deleteAdjustment'])->whereNumber('adjustment')->name('finance.adjustments.destroy');
     });
     Route::post('sales/{code}/cancel', [FinanceController::class, 'cancelSale'])->middleware('pos.can:refund')->name('sales.cancel');
 

@@ -18,6 +18,7 @@
     <a href="{{ route('admin.finance.summary', $q) }}" @if(request()->routeIs('admin.finance.summary')) aria-current="page" @endif>Summary</a>
     <a href="{{ route('admin.finance.ledger', $q) }}" @if(request()->routeIs('admin.finance.ledger')) aria-current="page" @endif>Ledger</a>
     <a href="{{ route('admin.finance.performance', $q) }}" @if(request()->routeIs('admin.finance.performance')) aria-current="page" @endif>Performance</a>
+    <a href="{{ route('admin.finance.history') }}">Change history</a>
 </nav>
 <details class="panel filter-fold" @if ($f->count()) open @endif>
     <summary><span>Filters</span>@if ($f->count())<span class="badge">{{ $f->count() }} on</span>@else<span class="muted">This period · all tenders · all channels</span>@endif</summary>

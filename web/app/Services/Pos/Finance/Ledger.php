@@ -67,6 +67,7 @@ class Ledger
                 'tender' => (string) $a->tender, 'channel' => (string) $a->channel, 'category' => $a->category !== '' ? $a->category : 'Other',
                 'amount' => (int) $a->amount_cents, 'tax' => 0, 'side' => $a->side,
                 'cancelled' => $a->cancelled_at !== null, 'staff' => (string) $a->staff_name, 'adjustment_id' => (int) $a->id, 'order' => 3,
+                'edited' => ($a->edited_at ?? null) !== null, 'reverses_id' => $a->reverses_id,
             ]);
         }
 

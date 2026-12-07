@@ -43,7 +43,7 @@ class DataReset
      */
     public function backup(): array
     {
-        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines', 'pos_fin_adjustments', 'pos_sale_cancellations'];
+        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines', 'pos_fin_adjustments', 'pos_sale_cancellations', 'pos_fin_audit'];
 
         return [
             'app' => 'Boutique POS',

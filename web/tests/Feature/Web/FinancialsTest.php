@@ -167,6 +167,38 @@ class FinancialsTest extends TestCase
         $this->assertNull(app(FinanceSettings::class)->tenderDetails()['GCash']['qr']);
     }
 
+    public function test_editing_and_deleting_adjustments_keeps_snapshots(): void
+    {
+        $this->actingAs($this->staff(1, 'owner'), 'staff');
+        $this->post('/admin/financials/adjustments/expense', ['client_ref' => 'a1', 'entry_date' => now()->toDateString(), 'amount' => '185', 'category' => 'Equipment', 'description' => 'T-Guide 6 pcs']);
+        $id = (int) DB::table('pos_fin_adjustments')->value('id');
+
+        $this->get("/admin/financials/adjustments/{$id}/edit")->assertOk()->assertSee('Edit ADJ-00001')->assertSee('185.00');
+        $edit = ['entry_date' => now()->toDateString(), 'amount' => '210.50', 'category' => 'Equipment', 'description' => 'T-Guide 7 pcs', 'reason' => 'miscounted'];
+        $this->put("/admin/financials/adjustments/{$id}", $edit)->assertRedirect();
+        $this->put("/admin/financials/adjustments/{$id}", $edit)->assertRedirect();        // same values again: no new snapshot
+        $this->assertSame(-21050, (int) DB::table('pos_fin_adjustments')->find($id)->amount_cents);
+        $edits = DB::table('pos_fin_audit')->where('adjustment_id', $id)->where('action', 'edited')->get();
+        $this->assertCount(1, $edits);
+        $this->assertSame(-18500, json_decode($edits[0]->before, true)['amount_cents']);
+        $this->assertSame('miscounted', $edits[0]->reason);
+        $this->get('/admin/financials/ledger')->assertOk()->assertSee('Edited');
+
+        // Cancelled entries cannot be edited; deleting either row removes the pair, with snapshots of both.
+        $this->post("/admin/financials/adjustments/{$id}/cancel", ['client_ref' => 'c1'])->assertRedirect();
+        $this->put("/admin/financials/adjustments/{$id}", $edit + ['amount' => '1'])->assertSessionHasErrors('amount');
+        $reversal = (int) DB::table('pos_fin_adjustments')->where('reverses_id', $id)->value('id');
+        $this->delete("/admin/financials/adjustments/{$reversal}", ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->delete("/admin/financials/adjustments/{$reversal}", ['reason' => 'test entries'])->assertRedirect();
+        $this->delete("/admin/financials/adjustments/{$reversal}", ['reason' => 'again'])->assertRedirect();   // already gone
+        $this->assertSame(0, DB::table('pos_fin_adjustments')->count());
+        $this->assertSame(2, DB::table('pos_fin_audit')->where('action', 'deleted')->count());
+        $this->assertSame(['created', 'edited', 'cancelled', 'created', 'deleted', 'deleted'], DB::table('pos_fin_audit')->orderBy('id')->pluck('action')->all());
+
+        $this->get('/admin/financials/history')->assertOk()->assertSee('ADJ-00001')->assertSee('miscounted')->assertSee('test entries');
+        $this->get('/admin/financials/history?q=ADJ-00001&action=edited')->assertOk()->assertSee('T-Guide 7 pcs');
+    }
+
     public function test_permissions(): void
     {
         $this->actingAs($this->staff(3, 'cashier'), 'staff');

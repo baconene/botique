@@ -148,6 +148,100 @@ class FinanceController extends Controller
             : "{$original->code} was already cancelled ({$rev->code}).");
     }
 
+    public function editAdjustment(int $adjustment): View
+    {
+        $a = DB::table('pos_fin_adjustments')->find($adjustment);
+        abort_unless($a, 404);
+
+        return view('admin.finance.adjustment', [
+            'side' => $a->side, 'clientRef' => (string) Str::uuid(), 'adjustment' => $a,
+            'categories' => $a->side === 'income' ? self::INCOME_CATEGORIES : self::EXPENSE_CATEGORIES,
+            'tenders' => $this->checkout->tenders(), 'channels' => $this->checkout->channels(),
+            'history' => DB::table('pos_fin_audit')->where('adjustment_id', $a->id)->orderByDesc('id')->get(),
+        ]);
+    }
+
+    public function updateAdjustment(Request $request, Adjustments $adjustments, int $adjustment): RedirectResponse
+    {
+        $v = $request->validate([
+            'entry_date' => ['required', 'date', 'before_or_equal:'.now()->addDay()->toDateString()],
+            'amount' => ['required', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'category' => ['required', 'string', 'max:60'],
+            'tender' => ['nullable', 'string', 'max:20'],
+            'channel' => ['nullable', 'string', 'max:40'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ], ['amount.regex' => 'Enter an amount like 1500 or 1500.50.']);
+        $changed = $adjustments->update($adjustment, $v, $request->user('staff'), trim((string) ($v['reason'] ?? '')));
+        $code = DB::table('pos_fin_adjustments')->where('id', $adjustment)->value('code');
+
+        return redirect()->route('admin.finance.ledger', ['period' => 'custom', 'from' => $v['entry_date'], 'to' => $v['entry_date']])
+            ->with('status', $changed ? "{$code} updated. The previous version is saved in the change history." : "{$code} had no changes.");
+    }
+
+    public function deleteAdjustment(Request $request, Adjustments $adjustments, int $adjustment): RedirectResponse
+    {
+        $v = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => 'Say why it is deleted. It is kept in the change history.']);
+        $codes = $adjustments->delete($adjustment, $request->user('staff'), trim($v['reason']));
+
+        return back()->with('status', $codes
+            ? implode(' and ', $codes).' deleted. A copy is kept in the change history.'
+            : 'That entry was already deleted.');
+    }
+
+    /** Financials → Change history: every create / edit / cancel / delete of an adjustment, with snapshots. */
+    public function history(Request $request): View
+    {
+        $v = $request->validate(['q' => ['nullable', 'string', 'max:30'], 'action' => ['nullable', 'in:created,edited,cancelled,deleted']]);
+        $rows = DB::table('pos_fin_audit')->orderByDesc('id')
+            ->when($v['q'] ?? null, fn ($q, $code) => $q->where('adjustment_code', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $code).'%'))
+            ->when($v['action'] ?? null, fn ($q, $a) => $q->where('action', $a))
+            ->paginate(40)->withQueryString();
+        $rows->getCollection()->transform(function ($r) {
+            $r->before = $r->before ? json_decode($r->before, true) : null;
+            $r->after = $r->after ? json_decode($r->after, true) : null;
+            $r->changes = self::diff($r->before, $r->after);
+
+            return $r;
+        });
+
+        return view('admin.finance.history', ['rows' => $rows, 'filters' => $v, 'canAdjust' => auth('staff')->user()->hasPermission('settings.manage')]);
+    }
+
+    /** Field => [before, after] for the fields people care about, formatted for reading. */
+    public static function diff(?array $before, ?array $after): array
+    {
+        $labels = ['amount_cents' => 'Amount', 'entry_date' => 'Date', 'category' => 'Category', 'tender' => 'Tender', 'channel' => 'Channel', 'description' => 'Description', 'cancelled_at' => 'Cancelled'];
+        $fmt = function ($k, $val) {
+            if ($val === null || $val === '') {
+                return '—';
+            }
+            if ($k === 'amount_cents') {
+                return ((int) $val < 0 ? '−' : '').config('pos.currency_symbol').Money::format(abs((int) $val));
+            }
+            if ($k === 'entry_date') {
+                return substr((string) $val, 0, 10);
+            }
+
+            return (string) $val;
+        };
+        $out = [];
+        foreach ($labels as $k => $label) {
+            $b = $before[$k] ?? null;
+            $a = $after[$k] ?? null;
+            if ($before === null || $after === null) {
+                $val = $after === null ? $b : $a;
+                if ($val !== null && $val !== '') {
+                    $out[$label] = [$after === null ? $fmt($k, $b) : null, $after === null ? null : $fmt($k, $a)];
+                }
+            } elseif ((string) $b !== (string) $a && ! ($k === 'entry_date' && substr((string) $b, 0, 10) === substr((string) $a, 0, 10))) {
+                $out[$label] = [$fmt($k, $b), $fmt($k, $a)];
+            }
+        }
+
+        return $out;
+    }
+
     public function cancelSale(Request $request, Cancellations $cancellations, string $code): RedirectResponse
     {
         $number = Sale::numberFromCode($code);
