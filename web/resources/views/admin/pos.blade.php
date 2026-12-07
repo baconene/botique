@@ -58,20 +58,20 @@
                 <div class="shelf-more" id="shelf-more" aria-hidden="true"></div>
             </section>
         @endif
-        <div class="panel table-panel" style="margin-top: 16px; padding: 0">
-            <table class="data cart">
-                <thead><tr><th>Item</th><th>Size / color</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th><th></th></tr></thead>
-                <tbody id="cart"><tr><td colspan="6" class="muted" style="text-align:center; padding: 28px">No items yet.</td></tr></tbody>
-            </table>
-        </div>
     </div>
 
     <div class="panel summary" id="checkout" aria-labelledby="checkout-title">
         <div class="drawer-head">
             <span class="drawer-handle" aria-hidden="true"></span>
-            <h2 id="checkout-title">Checkout</h2>
-            <button class="drawer-close" type="button" id="close-checkout" aria-label="Close checkout">✕</button>
+            <button class="drawer-close" type="button" id="close-checkout" aria-label="Close the sale">✕</button>
         </div>
+        <div class="cart-head">
+            <h2 id="checkout-title">Current sale <span class="badge" id="cart-count">0</span></h2>
+            <button class="btn small ghost" type="button" id="clear-cart" disabled>Clear</button>
+        </div>
+        <ul class="cart-lines" id="cart" aria-label="Items in this sale">
+            <li class="cart-empty">Tap an item or scan a barcode to start.</li>
+        </ul>
         <div class="row"><span>Subtotal</span><strong id="sub">–</strong></div>
         <div class="row">
             <span>Discount %</span>
@@ -129,11 +129,13 @@
     </div>
 </div>
 
-{{-- Phones and small tablets: the checkout panel above becomes a bottom drawer opened from this bar. --}}
+{{-- Phones and small tablets: the sale panel above (items + payment) becomes a bottom drawer opened from this bar. --}}
 <div class="drawer-backdrop" id="checkout-backdrop" hidden></div>
 <div class="checkout-bar" id="checkout-bar">
-    <div class="checkout-bar-sum"><span id="bar-count">No items</span><strong id="bar-total">–</strong></div>
-    <button class="btn accent" type="button" id="open-checkout" aria-controls="checkout" aria-expanded="false" disabled>Checkout</button>
+    <button class="checkout-bar-sum" type="button" id="bar-summary" aria-controls="checkout" disabled>
+        <span id="bar-count">No items</span><strong id="bar-total">–</strong><span class="bar-last" id="bar-last" aria-live="polite"></span>
+    </button>
+    <button class="btn accent" type="button" id="open-checkout" aria-controls="checkout" aria-expanded="false" disabled>Review &amp; pay</button>
 </div>
 
 <div class="modal" id="done" role="dialog" aria-modal="true" aria-labelledby="done-title" aria-describedby="done-detail">
@@ -151,7 +153,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=8"></script>
+<script src="{{ asset('js/pos.js') }}?v=9"></script>
 <script>
 // Tender QR: match the selected tender after a restored sale, and enlarge the QR for the customer.
 (() => {

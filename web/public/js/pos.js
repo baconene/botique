@@ -99,41 +99,70 @@
         const inCart = cart.filter((l) => l.product_id === it.id).reduce((n, l) => n + l.quantity, 0);
         if (inCart > it.quantity) say('Added ' + it.name + ', but only ' + it.quantity + ' in stock.', 'bad');
         else say('Added ' + it.name + ' – ' + money(price), 'ok');
-        render();
+        const last = $('bar-last');
+        if (last) {
+            last.textContent = '+ ' + it.name + (it.size ? ' ' + it.size : '') + ' (×' + inCart + ')';
+            last.classList.remove('pop'); void last.offsetWidth; last.classList.add('pop');
+        }
+        render(cart.findIndex((l) => l.product_id === it.id && l.price === price));
     }
 
-    function render() {
-        const body = $('cart');
+    // Items in the sale: always in the sale panel (beside the grid on wide screens, in the drawer on phones).
+    // + / − steppers change the quantity in one tap; the number can still be typed.
+    function render(focusLine) {
+        const list = $('cart');
         if (!cart.length) {
-            body.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding: 28px">No items yet.</td></tr>';
+            list.innerHTML = '<li class="cart-empty">Tap an item or scan a barcode to start.</li>';
         } else {
-            body.innerHTML = cart.map((l, i) =>
-                '<tr><td><strong>' + esc(l.name) + '</strong></td>' +
-                '<td>' + esc([l.size, l.color].filter(Boolean).join(' / ') || '—') + '</td>' +
-                '<td class="num">' + (canDiscount
-                    ? '<input data-price="' + i + '" value="' + (l.price / 100).toFixed(2) + '" inputmode="decimal">'
-                    : money(l.price)) + '</td>' +
-                '<td class="num"><input data-qty="' + i + '" type="number" min="1" max="999" value="' + l.quantity + '"></td>' +
-                '<td class="num">' + money(l.price * l.quantity) + '</td>' +
-                '<td><button class="btn small danger" type="button" data-rm="' + i + '" aria-label="Remove ' + esc(l.name) + '">Remove</button></td></tr>'
-            ).join('');
-            body.querySelectorAll('[data-qty]').forEach((el) => el.addEventListener('change', () => {
-                const q = parseInt(el.value, 10);
-                cart[+el.dataset.qty].quantity = q > 0 ? Math.min(q, 999) : 1;
-                render();
-            }));
-            body.querySelectorAll('[data-price]').forEach((el) => el.addEventListener('change', () => {
-                const c = cents(el.value);
-                cart[+el.dataset.price].price = c >= 0 ? c : cart[+el.dataset.price].price;
-                render();
-            }));
-            body.querySelectorAll('[data-rm]').forEach((el) => el.addEventListener('click', () => {
-                cart.splice(+el.dataset.rm, 1);
-                render();
-            }));
+            list.innerHTML = cart.map((l, i) => {
+                const inCart = cart.filter((x) => x.product_id === l.product_id).reduce((n, x) => n + x.quantity, 0);
+                const short = typeof l.stock === 'number' && inCart > l.stock;
+                const variant = [l.size, l.color].filter(Boolean).join(' / ');
+                return '<li class="cart-line' + (short ? ' is-short' : '') + '" data-line="' + i + '">' +
+                    '<div class="cl-info"><strong>' + esc(l.name) + '</strong>' +
+                    '<span>' + esc(variant || 'No size or colour') + ' · ' + (canDiscount
+                        ? '<label class="cl-price">' + esc(cur) + '<input data-price="' + i + '" value="' + (l.price / 100).toFixed(2) + '" inputmode="decimal" aria-label="Price of ' + esc(l.name) + '"></label>'
+                        : money(l.price)) + '</span>' +
+                    (short ? '<em>Only ' + Math.max(0, l.stock) + ' in stock</em>' : '') + '</div>' +
+                    '<div class="cl-qty" role="group" aria-label="Quantity of ' + esc(l.name) + '">' +
+                    '<button type="button" data-dec="' + i + '" aria-label="One less">' + (l.quantity === 1 ? '🗑' : '−') + '</button>' +
+                    '<input data-qty="' + i + '" type="number" min="1" max="999" value="' + l.quantity + '" inputmode="numeric" aria-label="Quantity">' +
+                    '<button type="button" data-inc="' + i + '" aria-label="One more">+</button></div>' +
+                    '<strong class="cl-total">' + money(l.price * l.quantity) + '</strong>' +
+                    '<button type="button" class="cl-rm" data-rm="' + i + '" aria-label="Remove ' + esc(l.name) + ' ' + esc(variant) + '">✕</button></li>';
+            }).join('');
+            if (typeof focusLine === 'number') {
+                const li = list.querySelector('[data-line="' + focusLine + '"]');
+                if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest' }); }
+            }
         }
         totals();
         syncPicks();
+    }
+
+    // One listener for the whole list (the rows are redrawn on every change).
+    $('cart').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b || busy) return;
+        if (b.dataset.inc !== undefined) { cart[+b.dataset.inc].quantity = Math.min(999, cart[+b.dataset.inc].quantity + 1); render(+b.dataset.inc); }
+        else if (b.dataset.dec !== undefined) { const i = +b.dataset.dec; if (cart[i].quantity > 1) { cart[i].quantity--; render(i); } else { cart.splice(i, 1); render(); } }
+        else if (b.dataset.rm !== undefined) { cart.splice(+b.dataset.rm, 1); render(); }
+    });
+    $('cart').addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset.qty !== undefined) { const q = parseInt(el.value, 10); cart[+el.dataset.qty].quantity = q > 0 ? Math.min(q, 999) : 1; render(); }
+        if (el.dataset.price !== undefined) { const c = cents(el.value); const l = cart[+el.dataset.price]; l.price = c >= 0 ? c : l.price; render(); }
+    });
+
+    /** Takes one piece of a product off the sale (the − on its grid card). */
+    function removeOne(productId) {
+        for (let i = cart.length - 1; i >= 0; i--) {
+            if (cart[i].product_id !== productId) continue;
+            if (cart[i].quantity > 1) cart[i].quantity--; else cart.splice(i, 1);
+            say('Removed one.', 'ok');
+            render();
+            return;
+        }
     }
 
     // Show how many of each item are already in the cart on its grid card.
@@ -142,6 +171,8 @@
             const n = cart.filter((l) => l.product_id === card.dataset.id).reduce((s, l) => s + l.quantity, 0);
             card.querySelector('.pick-count').textContent = n ? '×' + n : '';
             card.classList.toggle('in-cart', n > 0);
+            const minus = card.parentElement && card.parentElement.querySelector('.pick-minus');
+            if (minus) minus.hidden = n === 0;
         });
     }
 
@@ -159,6 +190,10 @@
         $('bar-count').textContent = count ? count + (count === 1 ? ' item' : ' items') : 'No items';
         $('bar-total').textContent = money(total);
         $('open-checkout').disabled = !count;
+        $('bar-summary').disabled = !count;
+        $('cart-count').textContent = count;
+        $('clear-cart').disabled = !count;
+        if (!count) $('bar-last').textContent = '';
         if (!count) closeCheckout();
         const t = $('tendered').value.trim();
         if (method === 'Cash' && t) {
@@ -206,6 +241,8 @@
         let generation = 0; // a newer filter change wins over an older, slower request
 
         grid.addEventListener('click', (e) => {
+            const minus = e.target.closest('.pick-minus');
+            if (minus) { removeOne(minus.dataset.minus); return; }
             const card = e.target.closest('.pick[data-item]');
             if (!card) return;
             add(JSON.parse(card.dataset.item));
@@ -309,6 +346,8 @@
         if (restoreFocus !== false) $('open-checkout').focus();
     }
     $('open-checkout').addEventListener('click', openCheckout);
+    $('bar-summary').addEventListener('click', openCheckout);
+    $('clear-cart').addEventListener('click', () => $('new-sale').click());
     $('close-checkout').addEventListener('click', () => closeCheckout());
     $('checkout-backdrop').addEventListener('click', () => closeCheckout());
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCheckout(); });
@@ -346,7 +385,7 @@
     // Nothing in the sale can change while it is being saved.
     function setLocked(on) {
         root.classList.toggle('is-saving', on);
-        root.querySelectorAll('#cart input, #cart button, [data-m], [data-ch], [data-q], #disc, #tendered, #scan, #scan-go, .pick, .shelf-cats button')
+        root.querySelectorAll('#cart input, #cart button, [data-m], [data-ch], [data-q], #disc, #tendered, #scan, #scan-go, .pick, .pick-minus, #clear-cart, .shelf-cats button')
             .forEach((el) => {
                 if (on) { el.dataset.wasDisabled = el.disabled ? '1' : ''; el.disabled = true; }
                 else if (el.dataset.wasDisabled !== '1') { el.disabled = false; }
