@@ -199,6 +199,37 @@ class FinancialsTest extends TestCase
         $this->get('/admin/financials/history?q=ADJ-00001&action=edited')->assertOk()->assertSee('T-Guide 7 pcs');
     }
 
+    public function test_a_cancelled_order_can_be_deleted_with_a_snapshot(): void
+    {
+        $this->setTax('0');
+        $this->actingAs($this->staff(1, 'owner'), 'staff');
+        $p = $this->product();
+        $sale = $this->sell($p, 2, 'Cash', 'In store', 'del-1');
+        $open = $this->sell($p, 1, 'Cash', 'In store', 'del-2');
+
+        $this->delete("/admin/sales/{$open->code}", ['reason' => 'x'])->assertSessionHasErrors('reason');   // not cancelled: refused
+        $this->assertNotNull(Sale::find($open->number));
+
+        $this->post("/admin/sales/{$sale->code}/cancel", ['client_ref' => 'cx', 'reason' => 'test'])->assertRedirect();
+        $this->delete("/admin/sales/{$sale->code}", ['reason' => 'test sale'])->assertRedirect();
+        $this->delete("/admin/sales/{$sale->code}", ['reason' => 'again'])->assertRedirect();                  // already gone
+
+        $this->assertNull(Sale::find($sale->number));
+        $this->assertSame(0, DB::table('sale_lines')->where('sale_number', $sale->number)->count());
+        $this->assertSame(0, DB::table('pos_sale_cancellations')->where('sale_number', $sale->number)->count());
+        $this->assertSame(19, $p->fresh()->quantity);                                // only the open sale's piece is out
+        $audit = DB::table('pos_fin_audit')->where('subject', 'sale')->get();
+        $this->assertCount(1, $audit);
+        $snap = json_decode($audit[0]->before, true);
+        $this->assertSame(2, (int) $snap['lines'][0]['quantity']);
+        $this->assertSame('test', $snap['cancellation']['reason']);
+        $this->assertSame(50000, app(Ledger::class)->openingBalance(now()->addDay()->startOfDay()));   // only the open sale counts
+
+        $this->get('/admin/financials/history?subject=sale')->assertOk()->assertSee($sale->code)->assertSee('test sale')->assertSee('Cancelled order');
+        $this->actingAs($this->staff(4, 'clerk'), 'staff');
+        $this->delete("/admin/sales/{$open->code}", ['reason' => 'x'])->assertForbidden();
+    }
+
     public function test_permissions(): void
     {
         $this->actingAs($this->staff(3, 'cashier'), 'staff');

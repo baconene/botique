@@ -148,6 +148,20 @@ class FinanceController extends Controller
             : "{$original->code} was already cancelled ({$rev->code}).");
     }
 
+    /** Deletes a cancelled order after saving a full copy of it in the change history. */
+    public function deleteSale(Request $request, Cancellations $cancellations, string $code): RedirectResponse
+    {
+        $number = Sale::numberFromCode($code);
+        abort_if($number === null, 404);
+        $v = $request->validate(['reason' => ['required', 'string', 'max:500']], ['reason.required' => 'Say why the order is deleted. It is kept in the change history.']);
+        $deleted = $cancellations->deleteCancelled($number, trim($v['reason']), $request->user('staff'));
+        $code = Ledger::saleCode($number);
+
+        return back()->with('status', $deleted
+            ? "Cancelled order {$code} deleted. A full copy of the receipt is kept in the change history."
+            : "Order {$code} was already deleted.");
+    }
+
     public function editAdjustment(int $adjustment): View
     {
         $a = DB::table('pos_fin_adjustments')->find($adjustment);
@@ -192,20 +206,43 @@ class FinanceController extends Controller
     /** Financials → Change history: every create / edit / cancel / delete of an adjustment, with snapshots. */
     public function history(Request $request): View
     {
-        $v = $request->validate(['q' => ['nullable', 'string', 'max:30'], 'action' => ['nullable', 'in:created,edited,cancelled,deleted']]);
+        $v = $request->validate(['q' => ['nullable', 'string', 'max:30'], 'action' => ['nullable', 'in:created,edited,cancelled,deleted'], 'subject' => ['nullable', 'in:adjustment,sale']]);
         $rows = DB::table('pos_fin_audit')->orderByDesc('id')
             ->when($v['q'] ?? null, fn ($q, $code) => $q->where('adjustment_code', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $code).'%'))
             ->when($v['action'] ?? null, fn ($q, $a) => $q->where('action', $a))
+            ->when($v['subject'] ?? null, fn ($q, $sub) => $q->where('subject', $sub))
             ->paginate(40)->withQueryString();
         $rows->getCollection()->transform(function ($r) {
             $r->before = $r->before ? json_decode($r->before, true) : null;
             $r->after = $r->after ? json_decode($r->after, true) : null;
-            $r->changes = self::diff($r->before, $r->after);
+            $r->changes = ($r->subject ?? 'adjustment') === 'sale' ? self::saleSummary($r->before) : self::diff($r->before, $r->after);
 
             return $r;
         });
 
         return view('admin.finance.history', ['rows' => $rows, 'filters' => $v, 'canAdjust' => auth('staff')->user()->hasPermission('settings.manage')]);
+    }
+
+    /** What a deleted order was: Field => [value, null], in the same shape as diff(). */
+    public static function saleSummary(?array $snap): array
+    {
+        if (! $snap || empty($snap['sale'])) {
+            return [];
+        }
+        $s = $snap['sale'];
+        $m = fn ($v) => config('pos.currency_symbol').Money::format(Money::toCents((string) $v));
+        $items = collect($snap['lines'] ?? [])->map(fn ($l) => $l['quantity'].' × '.$l['name'].(trim(($l['size'] ?? '').' '.($l['color'] ?? '')) !== '' ? ' ('.trim($l['size'].' '.$l['color']).')' : '').' @ '.$m($l['unit_price']))->implode('; ');
+
+        return array_filter([
+            'Total' => [$m($s['total']), null],
+            'Sold on' => [substr((string) $s['sale_date'], 0, 16), null],
+            'Cancelled on' => [substr((string) ($s['refund_date'] ?? ''), 0, 16) ?: '—', null],
+            'Payment' => [($s['payment_method'] ?? '') ?: '—', null],
+            'Channel' => [CheckoutOptions::label($s['channel'] ?? ''), null],
+            'Cashier' => [($s['cashier'] ?? '') ?: '—', null],
+            'Items' => [$items ?: '—', null],
+            'Cancel reason' => [($snap['cancellation']['reason'] ?? '') ?: '—', null],
+        ]);
     }
 
     /** Field => [before, after] for the fields people care about, formatted for reading. */

@@ -90,6 +90,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
         Route::delete('financials/adjustments/{adjustment}', [FinanceController::class, 'deleteAdjustment'])->whereNumber('adjustment')->name('finance.adjustments.destroy');
     });
     Route::post('sales/{code}/cancel', [FinanceController::class, 'cancelSale'])->middleware('pos.can:refund')->name('sales.cancel');
+    Route::delete('sales/{code}', [FinanceController::class, 'deleteSale'])->middleware('pos.can:settings.manage')->name('sales.destroy');
 
     // Reports → Products (per-item report, linked from Inventory).
     Route::middleware('pos.can:inventory.view,inventory.edit,stock.adjust,sales.view')->group(function () {

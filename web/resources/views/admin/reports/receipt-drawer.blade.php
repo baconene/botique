@@ -51,6 +51,18 @@
     @if (trim((string) $sale->note) !== '')<p class="rd-note">Note: {{ $sale->note }}</p>@endif
 
     <a class="btn block" href="{{ route('admin.pos.receipt', $sale->code) }}" target="_blank" rel="noopener">Open printable receipt</a>
+    @if ($sale->refunded && auth('staff')->user()->hasPermission('settings.manage'))
+        <details class="rd-cancel">
+            <summary class="btn block danger">Delete this cancelled order</summary>
+            <form method="post" action="{{ route('admin.sales.destroy', $sale->code) }}" onsubmit="return confirm('Delete {{ $sale->code }}? The receipt and its cancellation are removed. A full copy is kept in the change history.')">
+                @csrf @method('DELETE')
+                <label for="delete-reason-{{ $sale->number }}">Reason (kept in the change history)</label>
+                <input id="delete-reason-{{ $sale->number }}" name="reason" required maxlength="500" placeholder="e.g. test sale">
+                <button class="btn block danger" type="submit">Delete order</button>
+                <small class="muted">The money does not change: the sale and its cancellation cancel each other out. Stock was already put back.</small>
+            </form>
+        </details>
+    @endif
     @if (! $sale->refunded && auth('staff')->user()->hasPermission('refund'))
         <details class="rd-cancel">
             <summary class="btn block danger">Cancel this order</summary>

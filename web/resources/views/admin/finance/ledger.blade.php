@@ -72,6 +72,18 @@
                             <a class="text-link" href="{{ route('admin.finance.history', ['q' => $e->ref]) }}">Change history</a>
                         </div>
                     </details>
+                @elseif ($canAdjust && $e->sale_number && ($e->kind === 'cancellation' || $e->cancelled))
+                    <details class="ledger-cancel">
+                        <summary class="btn small ghost">Manage</summary>
+                        <form class="ledger-cancel-form" method="post" action="{{ route('admin.sales.destroy', $e->ref) }}"
+                              onsubmit="return confirm('Delete cancelled order {{ $e->ref }}? The sale and its cancellation both disappear from the ledger (they cancel out, so the balance does not change). A full copy is kept in the change history.')">
+                            @csrf @method('DELETE')
+                            <label>Delete cancelled order {{ $e->ref }}<input name="reason" required maxlength="500" placeholder="Reason (required)"></label>
+                            <button class="btn small danger block" type="submit">Delete order</button>
+                            <small class="muted">Removes the sale and its cancellation together. Stock is not changed (it went back when the order was cancelled).</small>
+                            <a class="text-link" href="{{ route('admin.finance.history', ['subject' => 'sale']) }}">Deleted orders</a>
+                        </form>
+                    </details>
                 @elseif ($canCancelSale && $e->kind === 'sale' && ! $e->cancelled)
                     <details class="ledger-cancel">
                         <summary class="btn small ghost">Cancel order</summary>

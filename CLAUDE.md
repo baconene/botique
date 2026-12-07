@@ -80,7 +80,7 @@ inventory access, sending/returns/cancel need `stock.adjust` (no new permission 
 **Financials** (`/admin/financials`: Summary | Ledger | Performance; Reports → Financial recap). The ledger is derived, not
 stored: sales (+total on sale_date) and cancelled/refunded sales (−total on refund_date) from the POS tables, plus the
 Laravel-owned `pos_fin_adjustments` (manual income/expense; cancelling adds a reversal row; active ones can be edited, and delete removes an adjustment together with its reversal). Every create/edit/cancel/delete writes a before/after JSON snapshot to `pos_fin_audit` (Financials → Change history), which the app never edits or deletes. Web "Cancel order"
-(`Finance\Cancellations`) marks the sale refunded through `SaleService::refund` and records `pos_sale_cancellations`.
+(`Finance\Cancellations`) marks the sale refunded through `SaleService::refund` and records `pos_sale_cancellations`. A cancelled order can then be deleted (`settings.manage`, reason required): sale, lines, cancellation and retry key are removed after a snapshot goes to `pos_fin_audit` (subject `sale`); stock_movements are kept.
 Every write is idempotent via `client_ref`. Accounting period start day (`Finance.periodStartDay`, default 1) and tender
 details with QR codes (`Checkout.tenderDetails`, files on the public disk under `tender-qr/`) live in `settings`.
 Code: `app/Services/Pos/Finance/`. Permissions: view `sales.view`, adjustments `settings.manage`, cancel order `refund`.

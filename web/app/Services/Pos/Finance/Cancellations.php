@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\DB;
  * The ledger then shows the original sale and a separate cancellation entry with the opposite amount.
  *
  * Idempotent: the same client_ref, or a second request for a sale that is already cancelled, changes nothing.
+ *
+ * A cancelled order can then be deleted (deleteCancelled): the receipt, its lines, the cancellation note and the retry
+ * key are removed after a full snapshot is written to pos_fin_audit (subject "sale"). Its stock was already put back by
+ * the cancellation, and the stock_movements history is kept. Only cancelled orders can be deleted, so a deletion
+ * never changes the money: the sale and its cancellation cancel each other out.
  */
 class Cancellations
 {
@@ -43,5 +48,35 @@ class Cancellations
         }
 
         return [$sale->fresh('lines'), true];
+    }
+
+    /** @return bool false when the order was already deleted (a repeated request changes nothing) */
+    public function deleteCancelled(int $number, string $reason, Staff $staff): bool
+    {
+        return DB::transaction(function () use ($number, $reason, $staff) {
+            $sale = DB::table('sales')->where('number', $number)->lockForUpdate()->first();
+            if (! $sale) {
+                return false;
+            }
+            if (! $sale->refunded) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['reason' => 'Only cancelled orders can be deleted. Cancel the order first.']);
+            }
+            $snapshot = [
+                'sale' => (array) $sale,
+                'lines' => DB::table('sale_lines')->where('sale_number', $number)->orderBy('line_no')->get()->map(fn ($l) => (array) $l)->all(),
+                'cancellation' => ($c = DB::table('pos_sale_cancellations')->where('sale_number', $number)->first()) ? (array) $c : null,
+            ];
+            DB::table('pos_fin_audit')->insert([
+                'subject' => 'sale', 'adjustment_id' => $number, 'adjustment_code' => Ledger::saleCode($number), 'action' => 'deleted',
+                'before' => json_encode($snapshot, JSON_UNESCAPED_UNICODE), 'after' => null, 'reason' => mb_substr($reason, 0, 500),
+                'staff_id' => $staff->id, 'staff_name' => $staff->cashierName(), 'created_at' => now(),
+            ]);
+            DB::table('sale_lines')->where('sale_number', $number)->delete();
+            DB::table('pos_sale_cancellations')->where('sale_number', $number)->delete();
+            DB::table('pos_sale_requests')->where('sale_number', $number)->delete();
+            DB::table('sales')->where('number', $number)->delete();
+
+            return true;
+        });
     }
 }
