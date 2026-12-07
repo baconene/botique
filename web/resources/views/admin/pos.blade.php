@@ -3,6 +3,7 @@
 
 @section('content')
 <div class="page-head pos-page-head">
+    <img class="ny-pos-logo" src="{{ asset('images/nycah-mark.jpg') }}" alt="{{ $store['StoreName'] }}" width="64" height="64">
     <div>
         <span class="eyebrow">Register · {{ auth('staff')->user()->cashierName() }}</span>
         <h1>Point of sale</h1>

@@ -55,7 +55,7 @@
                 <tr>
                     <td data-label="Size">{{ $v->size ?: '—' }}</td>
                     <td data-label="Color">{{ $v->color ?: '—' }}</td>
-                    <td data-label="Price">{{ $L::money($v->price) }}</td>
+                    <td data-label="Price">{{ $v->price > 0 ? $L::money($v->price) : 'Ask us' }}</td>
                     <td data-label="Availability">
                         @if ($v->quantity <= 0)<span class="badge bad">Sold out</span>
                         @elseif ($v->quantity <= 2)<span class="badge warn">Last {{ $v->quantity }}</span>

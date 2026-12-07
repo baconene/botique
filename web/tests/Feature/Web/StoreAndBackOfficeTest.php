@@ -39,7 +39,7 @@ class StoreAndBackOfficeTest extends TestCase
         $this->product(['size' => 'S', 'quantity' => 2]);
         $this->product(['name' => 'Sold Out Tee', 'category' => 'Tops', 'quantity' => 0]);
 
-        $this->get('/')->assertOk()->assertSee('Linen Wrap Dress')->assertSee('Shop by category')->assertDontSee('Sold Out Tee')
+        $this->get('/')->assertOk()->assertSee('Linen Wrap Dress')->assertSee('Pick your cut')->assertDontSee('Sold Out Tee')
             ->assertSee('Staff login');
         $this->get('/shop?category=Dresses')->assertOk()->assertSee('Linen Wrap Dress')->assertDontSee('Sold Out Tee');
         $this->get('/shop?q=sage')->assertOk()->assertSee('Linen Wrap Dress');
@@ -48,7 +48,7 @@ class StoreAndBackOfficeTest extends TestCase
 
     public function test_storefront_works_with_an_empty_catalogue(): void
     {
-        $this->get('/')->assertOk()->assertSee('Our online collection');
+        $this->get('/')->assertOk()->assertSee('The collection is loading up');
     }
 
     public function test_demo_data_command_only_fills_an_empty_catalogue(): void
@@ -58,7 +58,7 @@ class StoreAndBackOfficeTest extends TestCase
         $this->assertGreaterThan(30, $count);
         $this->artisan('pos:demo-data')->assertSuccessful();
         $this->assertSame($count, Product::count());
-        $this->get('/')->assertOk()->assertSee('Featured pieces')->assertDontSee('Our online collection');
+        $this->get('/')->assertOk()->assertSee('Fresh drops')->assertDontSee('The collection is loading up');
         $this->get('/shop')->assertOk()->assertSee('Cashmere Crew Sweater')->assertSee('80 styles');   // colorways of one style group together
     }
 

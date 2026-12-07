@@ -4,20 +4,23 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Staff sign in – {{ $store['StoreName'] }}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=1">
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 </head>
-<body>
+<body class="ny-auth">
 <div class="auth-page">
     <div class="auth-side">
         <a class="logo" href="{{ route('home') }}" style="color:#fff">{{ $store['StoreName'] }}</a>
         <div>
-            <span class="eyebrow" style="color:#e7c9d9">Back office</span>
+            <img class="ny-auth-logo" src="{{ asset('images/nycah-logo.jpg') }}" alt="{{ $store['StoreName'] }} logo" width="260" height="260">
+            <span class="eyebrow" style="color:#a5e8d7">Back office</span>
             <h1>Point of sale &amp; online inventory</h1>
-            <p style="color:#c9bfb5; max-width: 30em">Sign in with the same staff account you use on the in-store register.
+            <p style="color:#c9c2d6; max-width: 30em">Sign in with the same staff account you use on the in-store register.
                 What you can open depends on your role: cashiers sell, stock clerks manage inventory, managers and admins do both.</p>
         </div>
-        <a href="{{ route('home') }}" style="color:#c9bfb5">&larr; Back to the store</a>
+        <a href="{{ route('home') }}" style="color:#c9c2d6">&larr; Back to the store</a>
     </div>
     <div class="auth-form">
         <form class="auth-card" method="post" action="{{ route('login.attempt') }}">

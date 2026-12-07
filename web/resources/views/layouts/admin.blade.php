@@ -6,16 +6,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'Back office') – {{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=14">
+<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=1">
+<link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 <script src="{{ asset('js/admin.js') }}?v=8" defer></script>
 </head>
 <body class="admin-body">
 <a class="skip-link" href="#admin-content">Skip to content</a>
 <div class="admin">
 <aside class="sidebar" aria-label="Boutique navigation">
-<a class="logo" href="{{ route('admin.dashboard') }}">{{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}<span>THE BUSINESS EDIT</span></a>
+<a class="logo ny-admin-logo" href="{{ route('admin.dashboard') }}"><img src="{{ asset('images/nycah-mark.jpg') }}" alt="" width="48" height="48"><span class="ny-admin-name">{{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}<span>BACK OFFICE</span></span></a>
 <button type="button" class="mobile-nav-toggle btn" aria-controls="admin-nav" aria-expanded="true" hidden><img src="{{ asset('icons/list.svg') }}" alt="">Menu</button>
 <nav id="admin-nav" class="admin-nav">
 <span class="nav-caption">WORKSPACE</span>
@@ -27,7 +29,7 @@
 @if($me->hasPermission('settings.manage') || $me->hasPermission('users.manage'))<a class="nav-item {{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}"><img src="{{ asset('icons/sliders.svg') }}" alt="">Settings</a>@endif
 <a class="nav-item" href="{{ route('home') }}" target="_blank" rel="noopener"><img src="{{ asset('icons/arrow-up-right.svg') }}" alt="">View storefront</a>
 </nav>
-<div class="sidebar-note"><span class="eyebrow">A little perspective</span><p>Beautiful pieces.<br>A thriving boutique.</p></div>
+<div class="sidebar-note"><span class="eyebrow">A little perspective</span><p>Wear your story.<br>Track every piece.</p></div>
 <div class="who"><div class="avatar" aria-hidden="true">{{ mb_substr($me->cashierName(),0,1) }}</div><div><strong>{{ $me->cashierName() }}</strong><span>{{ $me->role?->name }}</span></div><form method="post" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form></div>
 </aside>
 <main class="main" id="admin-content">
@@ -38,7 +40,7 @@
 @if(session('status'))<div class="flash" role="status">{{ session('status') }}</div>@endif
 @if($errors->any())<div class="flash bad" role="alert"><strong>Please check your changes.</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @yield('content')
-<footer class="admin-footer">Made for the everyday business of beautiful things.</footer>
+<footer class="admin-footer">Nycah Clothing · POS &amp; inventory</footer>
 </main></div>
 @stack('scripts')
 </body></html>

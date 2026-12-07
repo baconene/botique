@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
  */
 class Catalog
 {
-    private const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '1X', '2X', '3X'];
+    private const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL', '1X', '2X', '3X'];
 
     public function styles(?string $category = null, ?string $search = null, string $sort = 'featured'): Collection
     {

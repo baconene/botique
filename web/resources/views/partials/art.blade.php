@@ -1,6 +1,6 @@
 {{-- Product picture: the photo when there is one, otherwise a tinted garment illustration. --}}
 @php($hex = \App\Support\Look::hex($color ?? ''))
-<div class="art {{ !empty($image) ? 'has-photo' : '' }}" style="background: color-mix(in srgb, {{ $hex }} 20%, #f6f1ea);">
+<div class="art {{ !empty($image) ? 'has-photo' : '' }}" style="background: color-mix(in srgb, {{ $hex }} 20%, var(--art-base, #f6f1ea));">
     @if (!empty($tag))<span class="tag">{{ $tag }}</span>@endif
     @if (!empty($image))
         <img src="{{ \App\Support\Look::img($image, $width ?? 600) }}" alt="{{ $alt ?? '' }}" loading="lazy" decoding="async">

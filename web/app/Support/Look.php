@@ -89,8 +89,16 @@ final class Look
         return config('pos.currency_symbol').number_format((float) $amount, 2);
     }
 
+    /** Storefront price label. Items still at ₱0.00 (price not set yet) read as an invitation to ask. */
     public static function priceRange(float $min, float $max): string
     {
+        if ($max <= 0) {
+            return 'Message us for price';
+        }
+        if ($min <= 0) {
+            $min = $max;   // some colours/sizes priced, others not yet: show the known price
+        }
+
         return $min == $max ? self::money($min) : self::money($min).' – '.self::money($max);
     }
 }

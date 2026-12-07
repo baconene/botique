@@ -5,5 +5,5 @@ return [
     'currency_symbol' => env('POS_CURRENCY_SYMBOL', '₱'),
 
     // Storefront hero text (store name and address come from the shared POS settings).
-    'tagline' => env('POS_STORE_TAGLINE', 'Effortless pieces for everyday elegance.'),
+    'tagline' => env('POS_STORE_TAGLINE', 'Graphic tees and semi-crop tops, made to be worn your way.'),
 ];
