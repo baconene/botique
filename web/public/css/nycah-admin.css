@@ -616,3 +616,37 @@
   .hs-num .n-from, .hs-pill.p1 { opacity: 0; } .hs-num .n-to, .hs-pill.p2 { opacity: 1; }
   .hs-bar i { transform: scaleX(1); } .hs-lid { transform: none; }
 }
+
+/* ---------- Phones: compact header pinned to the top, Menu always on screen ---------- */
+@media (max-width: 800px) {
+  .admin-body .sidebar { position: sticky; top: 0; z-index: 70; padding: 10px 14px; flex-wrap: wrap; gap: 0 10px; box-shadow: 0 6px 18px rgba(5, 6, 8, .25); }
+  .admin-body .sidebar .logo.ny-admin-logo { flex: 1 1 0; min-width: 0; padding: 0; gap: 10px; }
+  .ny-admin-logo img { width: 40px; height: 40px; border-radius: 11px; }
+  .admin-body .sidebar .logo .ny-admin-name { font-size: 16px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-body .sidebar .mobile-nav-toggle { flex: none; min-height: 44px; padding: 0 14px; border-color: #3a3546; color: #fff; background: transparent; }
+  .admin-body .sidebar .mobile-nav-toggle[aria-expanded="true"] { background: var(--ny-mint); color: var(--ny-black); border-color: var(--ny-mint); }
+  .admin-body .sidebar .mobile-nav-toggle[aria-expanded="true"] img { filter: none; }
+  .admin-body .admin-nav { padding-top: 12px; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; }
+  .admin-body .admin-nav .nav-item { min-height: 48px; font-size: 14px; }
+  .admin-body .sidebar:has(.admin-nav[hidden]) .who { display: none; }
+  .admin-body .sidebar .who { margin-top: 8px; }
+}
+@media (max-width: 420px) {
+  .admin-body .sidebar .logo .ny-admin-name span { display: none; }
+}
+
+/* ---------- Phones: inventory item cards ---------- */
+@container tbl (max-width: 760px) {
+  /* [ ± qty ][ Adjust ] on its own row, then Report | Edit | More as three equal buttons */
+  .admin-body table.data.inv-list .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .admin-body table.data.inv-list .actions .adjust { grid-column: 1 / -1; order: -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .admin-body table.data.inv-list .actions .adjust input { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 0 14px; }
+  .admin-body table.data.inv-list .actions .adjust .btn { min-width: 96px; }
+  .admin-body table.data.inv-list .actions > .btn, .admin-body table.data.inv-list .actions > .row-more > summary { width: 100%; justify-content: center; }
+  .admin-body table.data.inv-list .actions > .row-more { display: block; position: relative; }
+  .admin-body table.data.inv-list .c-item .inv-name strong { font-size: 15px; }
+}
+@media (max-width: 800px) {
+  .admin-body.drawer-open .sidebar { z-index: 30; }   /* the POS checkout drawer goes over the pinned header */
+  .admin-body .modal { z-index: 90; }                  /* "Sale complete" box above the header */
+}
