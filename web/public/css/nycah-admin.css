@@ -380,3 +380,62 @@
   .admin-body .shelf-cats button { min-height: 44px; }
   .admin-body .pick-meta { font-size: 11px; }
 }
+
+/* ---------- POS two-step sale panel: 1 items, 2 payment. No page scrolling inside the panel. ---------- */
+.sale-step[hidden] { display: none !important; }
+.sale-step { display: flex; flex-direction: column; min-height: 0; }
+.step-foot { border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; display: grid; gap: 10px; }
+.step-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.step-total span { font-weight: 600; }
+.step-total small { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 4px; }
+.step-total strong { font: 700 26px/1 var(--serif); }
+.to-pay { min-height: 52px; font-size: 15px; border-radius: 14px; }
+.to-pay[disabled] { background: #cfc6d8 !important; border-color: #cfc6d8 !important; box-shadow: none; }
+.pay-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.pay-step-label { font-size: 11px; color: var(--muted); letter-spacing: .5px; }
+.pay-total { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; margin-bottom: 4px; background: #fbfafd; }
+.pay-total > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 58px; }
+.pay-total > summary::-webkit-details-marker { display: none; }
+.pay-total > summary span { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.pay-total > summary span::after { content: 'details'; font-size: 11px; font-weight: 500; color: var(--muted); border-bottom: 1px dotted currentColor; }
+.pay-total[open] > summary span::after { content: 'hide'; }
+.pay-total > summary strong { font: 700 28px/1 var(--serif); }
+.pay-total .row { min-height: 36px; }
+.pay-total #disc { width: 96px !important; text-align: right; }
+.pay-total[open] { padding-bottom: 8px; }
+
+/* compact item rows: one line of name, one line of details */
+.cl-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; color: var(--muted); }
+.cl-var { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-meta .cl-price-btn, .cl-meta .cl-price { flex: none; }
+.cl-meta > :not(:first-child)::before { content: '·'; margin-right: 6px; color: var(--muted); }
+.cl-info em { font-size: 11px; }
+.cl-price-btn { border: 0; background: transparent; padding: 0; font: inherit; color: #593285; font-weight: 600; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.cl-price-btn s { color: var(--muted); font-weight: 400; }
+.cart-line { padding: 8px 2px; }
+
+@media (min-width: 1001px) {
+  .admin-body .pos > .summary { height: calc(100vh - 32px); max-height: none; overflow: hidden; display: flex; flex-direction: column; padding-bottom: 16px; }
+  .admin-body .pos > .summary .sale-step { flex: 1; }
+  .admin-body .cart-lines { flex: 1; max-height: none; overflow-y: auto; min-height: 0; }
+  .admin-body .step-pay { overflow-y: auto; overscroll-behavior: contain; margin-right: -8px; padding-right: 8px; }
+  .admin-body .step-pay .paymethods button { min-height: 40px; }
+  .admin-body .step-pay .choice-label { margin: .7em 0 .2em; }
+  .admin-body .step-pay .complete-btn { margin-top: 10px; }
+  .admin-body .step-pay .quick .btn { min-height: 36px; }
+}
+@media (max-width: 1000px) {
+  .pay-total > summary strong { font-size: 26px; }
+  .cl-price-btn { min-height: 36px; }
+  .step-foot { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); background: #fff; padding-bottom: 12px; }
+}
+/* item row: name + details on the left (two lines); total and ✕ on top right, the stepper under them */
+.cart-line, .admin-body .cart-line { grid-template-columns: minmax(0, 1fr) auto 32px; grid-template-areas: "info total rm" "info qty qty"; row-gap: 4px; }
+.cl-qty { justify-self: end; }
+.cl-total { align-self: end; }
+.cl-var { flex: 0 1 auto; }
+@media (max-width: 1000px) {
+  .cart-line, .admin-body .cart-line { grid-template-columns: minmax(0, 1fr) auto 44px; grid-template-areas: "info total rm" "info qty qty"; }
+  .cl-qty { justify-self: end; }
+}

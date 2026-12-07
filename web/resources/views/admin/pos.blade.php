@@ -65,23 +65,37 @@
             <span class="drawer-handle" aria-hidden="true"></span>
             <button class="drawer-close" type="button" id="close-checkout" aria-label="Close the sale">✕</button>
         </div>
-        <div class="cart-head">
-            <h2 id="checkout-title">Current sale <span class="badge" id="cart-count">0</span></h2>
-            <button class="btn small ghost" type="button" id="clear-cart" disabled>Clear</button>
-        </div>
-        <ul class="cart-lines" id="cart" aria-label="Items in this sale">
-            <li class="cart-empty">Tap an item or scan a barcode to start.</li>
-        </ul>
-        <div class="row"><span>Subtotal</span><strong id="sub">–</strong></div>
-        <div class="row">
-            <span>Discount %</span>
-            <input id="disc" type="number" min="0" max="100" step="0.5" value="0" style="width: 90px; text-align:right" @disabled(!$canDiscount)
-                   title="{{ $canDiscount ? '' : 'Your role does not allow discounts' }}">
-        </div>
-        <div class="row"><span>Discount</span><span id="discAmt">–</span></div>
-        <div class="row"><span>Tax ({{ rtrim(rtrim(number_format((float) $store['TaxRatePercent'], 3), '0'), '.') }}%)</span><span id="tax">–</span></div>
-        <div class="row total"><span>Total</span><span id="total">–</span></div>
+        {{-- Step 1: the items. Step 2: payment. Each step fits on one screen. --}}
+        <section class="sale-step step-items" id="step-items" aria-labelledby="checkout-title">
+            <div class="cart-head">
+                <h2 id="checkout-title">Current sale <span class="badge" id="cart-count">0</span></h2>
+                <button class="btn small ghost" type="button" id="clear-cart" disabled>Clear</button>
+            </div>
+            <ul class="cart-lines" id="cart" aria-label="Items in this sale">
+                <li class="cart-empty">Tap an item or scan a barcode to start.</li>
+            </ul>
+            <div class="step-foot">
+                <div class="step-total"><span>Total <small>incl. {{ rtrim(rtrim(number_format((float) $store['TaxRatePercent'], 3), '0'), '.') }}% tax</small></span><strong id="items-total">–</strong></div>
+                <button class="btn accent block to-pay" type="button" id="to-pay" disabled>Add items to continue</button>
+            </div>
+        </section>
 
+        <section class="sale-step step-pay" id="step-pay" aria-label="Payment" hidden>
+            <div class="pay-head">
+                <button class="btn small ghost" type="button" id="back-items">← Items <span id="back-count"></span></button>
+                <span class="pay-step-label">Step 2 of 2 · Payment</span>
+            </div>
+            <details class="pay-total">
+                <summary><span>Total</span><strong id="total">–</strong></summary>
+                <div class="row"><span>Subtotal</span><strong id="sub">–</strong></div>
+                <div class="row">
+                    <label for="disc">Discount %</label>
+                    <input id="disc" type="number" min="0" max="100" step="0.5" value="0" @disabled(!$canDiscount)
+                           title="{{ $canDiscount ? '' : 'Your role does not allow discounts' }}">
+                </div>
+                <div class="row"><span>Discount</span><span id="discAmt">–</span></div>
+                <div class="row"><span>Tax ({{ rtrim(rtrim(number_format((float) $store['TaxRatePercent'], 3), '0'), '.') }}%)</span><span id="tax">–</span></div>
+            </details>
         @php($firstTender = in_array('Cash', $tenders, true) ? 'Cash' : $tenders[0])
         <span class="choice-label" id="channel-label">Sold via</span>
         <div class="paymethods channels" role="group" aria-labelledby="channel-label">
@@ -124,8 +138,9 @@
             <span class="cb-spinner" aria-hidden="true"></span>
             <span class="cb-text"><span class="cb-label" id="complete-label">Add items to check out</span><span class="cb-total" id="complete-total"></span></span>
         </button>
-        <p class="complete-hint" id="complete-hint">Saved once, even if you tap twice or the connection drops. <span class="kbd-hint">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></p>
+        <p class="complete-hint" id="complete-hint">Saved once, even if you tap twice. <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></p>
         <p class="muted summary-note" style="font-size:.8rem; margin-top:.8em">The server calculates the final total, tax and stock, exactly like the in-store register.</p>
+        </section>
     </div>
 </div>
 
@@ -153,7 +168,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=9"></script>
+<script src="{{ asset('js/pos.js') }}?v=10"></script>
 <script>
 // Tender QR: match the selected tender after a restored sale, and enlarge the QR for the customer.
 (() => {

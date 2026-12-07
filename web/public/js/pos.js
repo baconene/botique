@@ -107,6 +107,18 @@
         render(cart.findIndex((l) => l.product_id === it.id && l.price === price));
     }
 
+    // Two steps in the sale panel so neither needs scrolling: 1 = items, 2 = payment.
+    let step = 'items';
+    let editing = -1;   // line whose price is being edited (shown as a box only while editing)
+    function setStep(next, focus) {
+        if (next === 'pay' && !cart.length) next = 'items';
+        step = next;
+        $('step-items').hidden = step !== 'items';
+        $('step-pay').hidden = step !== 'pay';
+        $('checkout').dataset.step = step;
+        if (focus !== false) (step === 'pay' ? $('back-items') : $('to-pay')).focus({ preventScroll: true });
+    }
+
     // Items in the sale: always in the sale panel (beside the grid on wide screens, in the drawer on phones).
     // + / − steppers change the quantity in one tap; the number can still be typed.
     function render(focusLine) {
@@ -120,10 +132,12 @@
                 const variant = [l.size, l.color].filter(Boolean).join(' / ');
                 return '<li class="cart-line' + (short ? ' is-short' : '') + '" data-line="' + i + '">' +
                     '<div class="cl-info"><strong>' + esc(l.name) + '</strong>' +
-                    '<span>' + esc(variant || 'No size or colour') + ' · ' + (canDiscount
-                        ? '<label class="cl-price">' + esc(cur) + '<input data-price="' + i + '" value="' + (l.price / 100).toFixed(2) + '" inputmode="decimal" aria-label="Price of ' + esc(l.name) + '"></label>'
-                        : money(l.price)) + '</span>' +
-                    (short ? '<em>Only ' + Math.max(0, l.stock) + ' in stock</em>' : '') + '</div>' +
+                    '<span class="cl-meta"><span class="cl-var">' + esc(variant || 'No size or colour') + '</span>' + (canDiscount
+                        ? (editing === i
+                            ? '<label class="cl-price">' + esc(cur) + '<input data-price="' + i + '" value="' + (l.price / 100).toFixed(2) + '" inputmode="decimal" aria-label="Price of ' + esc(l.name) + '"></label>'
+                            : '<button type="button" class="cl-price-btn" data-edit="' + i + '" aria-label="Change the price of ' + esc(l.name) + ', now ' + money(l.price) + '">' + money(l.price) + (l.price !== l.list ? ' <s>' + money(l.list) + '</s>' : '') + ' ✎</button>')
+                        : '<span class="cl-plain">' + money(l.price) + '</span>') +
+                    '</span>' + (short ? '<em>Only ' + Math.max(0, l.stock) + ' in stock</em>' : '') + '</div>' +
                     '<div class="cl-qty" role="group" aria-label="Quantity of ' + esc(l.name) + '">' +
                     '<button type="button" data-dec="' + i + '" aria-label="One less">' + (l.quantity === 1 ? '🗑' : '−') + '</button>' +
                     '<input data-qty="' + i + '" type="number" min="1" max="999" value="' + l.quantity + '" inputmode="numeric" aria-label="Quantity">' +
@@ -131,6 +145,8 @@
                     '<strong class="cl-total">' + money(l.price * l.quantity) + '</strong>' +
                     '<button type="button" class="cl-rm" data-rm="' + i + '" aria-label="Remove ' + esc(l.name) + ' ' + esc(variant) + '">✕</button></li>';
             }).join('');
+            const box = list.querySelector('[data-price="' + editing + '"]');
+            if (box) { box.focus(); box.select(); }
             if (typeof focusLine === 'number') {
                 const li = list.querySelector('[data-line="' + focusLine + '"]');
                 if (li) { li.classList.add('flash'); li.scrollIntoView({ block: 'nearest' }); }
@@ -144,14 +160,24 @@
     $('cart').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b || busy) return;
+        if (b.dataset.edit !== undefined) { editing = +b.dataset.edit; render(); return; }
         if (b.dataset.inc !== undefined) { cart[+b.dataset.inc].quantity = Math.min(999, cart[+b.dataset.inc].quantity + 1); render(+b.dataset.inc); }
         else if (b.dataset.dec !== undefined) { const i = +b.dataset.dec; if (cart[i].quantity > 1) { cart[i].quantity--; render(i); } else { cart.splice(i, 1); render(); } }
-        else if (b.dataset.rm !== undefined) { cart.splice(+b.dataset.rm, 1); render(); }
+        else if (b.dataset.rm !== undefined) { cart.splice(+b.dataset.rm, 1); editing = -1; render(); }
     });
     $('cart').addEventListener('change', (e) => {
         const el = e.target;
         if (el.dataset.qty !== undefined) { const q = parseInt(el.value, 10); cart[+el.dataset.qty].quantity = q > 0 ? Math.min(q, 999) : 1; render(); }
-        if (el.dataset.price !== undefined) { const c = cents(el.value); const l = cart[+el.dataset.price]; l.price = c >= 0 ? c : l.price; render(); }
+        if (el.dataset.price !== undefined) { const c = cents(el.value); const l = cart[+el.dataset.price]; l.price = c >= 0 ? c : l.price; editing = -1; render(); }
+    });
+    $('cart').addEventListener('keydown', (e) => {
+        if (e.target.dataset.price !== undefined && (e.key === 'Enter' || e.key === 'Escape')) {
+            e.preventDefault();
+            if (e.key === 'Enter') e.target.dispatchEvent(new Event('change', { bubbles: true })); else { editing = -1; render(); }
+        }
+    });
+    $('cart').addEventListener('focusout', (e) => {
+        if (e.target.dataset.price !== undefined) setTimeout(() => { if (editing === +e.target.dataset.price) { editing = -1; render(); } }, 150);
     });
 
     /** Takes one piece of a product off the sale (the − on its grid card). */
@@ -191,6 +217,11 @@
         $('bar-total').textContent = money(total);
         $('open-checkout').disabled = !count;
         $('bar-summary').disabled = !count;
+        $('items-total').textContent = count ? money(total) : '–';
+        $('to-pay').disabled = !count;
+        $('to-pay').textContent = count ? 'Continue to payment · ' + money(total) : 'Add items to continue';
+        $('back-count').textContent = count ? '(' + count + ')' : '';
+        if (!count && step === 'pay') setStep('items', false);
         $('cart-count').textContent = count;
         $('clear-cart').disabled = !count;
         if (!count) $('bar-last').textContent = '';
@@ -348,6 +379,8 @@
     $('open-checkout').addEventListener('click', openCheckout);
     $('bar-summary').addEventListener('click', openCheckout);
     $('clear-cart').addEventListener('click', () => $('new-sale').click());
+    $('to-pay').addEventListener('click', () => setStep('pay'));
+    $('back-items').addEventListener('click', () => setStep('items'));
     $('close-checkout').addEventListener('click', () => closeCheckout());
     $('checkout-backdrop').addEventListener('click', () => closeCheckout());
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCheckout(); });
@@ -501,7 +534,9 @@
         $('disc').value = 0;
         $('tendered').value = '';
         $('done').classList.remove('show');
+        editing = -1;
         render();
+        setStep('items', false);
         say('Ready for the next customer.');
         if (!narrow.matches) $('scan').focus();
     }
@@ -515,7 +550,7 @@
     });
     // Ctrl + Enter (Cmd + Enter on a Mac) completes the sale. F12 is left to the browser.
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); complete(); }
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (step === 'items' && cart.length && !attempted) setStep('pay'); else complete(); }
     });
 
     // After a reload: bring back the sale in progress, and if it was being saved, ask the server whether it went through.
@@ -533,6 +568,7 @@
         const cb = Array.from(document.querySelectorAll('[data-ch]')).find((b) => b.dataset.ch === st.channel);
         if (cb) cb.click();
         render();
+        if (attempted) setStep('pay', false);
         if (!attempted) { if (cart.length) say('Restored the sale in progress.'); return; }
         say('Checking whether the last attempt went through…');
         try {
