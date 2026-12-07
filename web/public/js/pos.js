@@ -351,6 +351,23 @@
         });
     }
 
+    // ---------------- wide screens: the sale panel always ends at the bottom of the window ----------------
+    // It sits below the page header until you scroll, then sticks to the top. Its height follows the space that is
+    // actually visible, so "Continue to payment" and "Complete sale" are always on screen without scrolling.
+    const salePanel = $('checkout');
+    let fitQueued = false;
+    function fitPanel() {
+        fitQueued = false;
+        if (narrow.matches) { salePanel.style.removeProperty('--sale-h'); return; }
+        const top = Math.max(16, salePanel.getBoundingClientRect().top);
+        salePanel.style.setProperty('--sale-h', Math.max(360, Math.floor(window.innerHeight - top - 16)) + 'px');
+    }
+    const queueFit = () => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fitPanel); } };
+    window.addEventListener('scroll', queueFit, { passive: true });
+    window.addEventListener('resize', queueFit);
+    narrow.addEventListener('change', queueFit);
+    fitPanel();
+
     // ---------------- checkout drawer (phones / small tablets) ----------------
     const drawer = $('checkout');
     function openCheckout() {

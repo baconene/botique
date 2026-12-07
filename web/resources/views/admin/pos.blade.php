@@ -168,7 +168,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=10"></script>
+<script src="{{ asset('js/pos.js') }}?v=11"></script>
 <script>
 // Tender QR: match the selected tender after a restored sale, and enlarge the QR for the customer.
 (() => {
