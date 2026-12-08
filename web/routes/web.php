@@ -80,6 +80,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
         Route::get('financials/performance', [FinanceController::class, 'performance'])->name('finance.performance');
         Route::get('financials/history', [FinanceController::class, 'history'])->name('finance.history');
         Route::get('reports/financials', [FinanceController::class, 'recap'])->name('reports.financials');
+        Route::get('reports/discounts', [FinanceController::class, 'discounts'])->name('reports.discounts');
     });
     Route::middleware('pos.can:settings.manage')->group(function () {
         Route::get('financials/adjustments/{side}/new', [FinanceController::class, 'createAdjustment'])->whereIn('side', ['income', 'expense'])->name('finance.adjustments.create');

@@ -200,6 +200,9 @@ class PosController extends Controller
         return view('admin.receipt', [
             'sale' => Sale::with('lines')->findOrFail($number),
             'store' => $this->settings->all(),
+            // Discount detail recorded by the web POS: list price per line, and the peso discount with its reason.
+            'lineDiscounts' => \Illuminate\Support\Facades\DB::table('pos_sale_line_discounts')->where('sale_number', $number)->get()->keyBy('line_no'),
+            'fixedDiscount' => \Illuminate\Support\Facades\DB::table('pos_sale_discounts')->where('sale_number', $number)->first(),
         ]);
     }
 

@@ -24,6 +24,7 @@
     <table class="data fin-statement">
         <tbody>
             <tr><th>Sales (incl. tax)</th><td class="num">{{ $m($s['gross_sales']) }}</td></tr>
+            @if ($s['discounts'] > 0)<tr class="detail"><th><a href="{{ route('admin.reports.discounts', $f->query()) }}">Discounts given</a> <small>already taken off the sales above</small></th><td class="num">{{ $m($s['discounts']) }}</td></tr>@endif
             <tr class="minus"><th>Cancelled orders <small>{{ $s['cancel_count'] }}</small></th><td class="num">−{{ $m($s['cancelled']) }}</td></tr>
             <tr class="sub"><th>Net sales</th><td class="num">{{ $m($s['net_sales']) }}</td></tr>
             <tr><th>Other income</th><td class="num">{{ $m($s['other_income']) }}</td></tr>
@@ -88,10 +89,11 @@
     <section class="panel" aria-labelledby="channel-title">
         <div class="section-heading"><div><span class="eyebrow">Where sales came from</span><h2 id="channel-title">By sales channel</h2></div></div>
         @if ($s['channels']->isEmpty())<p class="empty-note">No sales in this period.</p>@else
-        <div class="table-scroll"><table class="data keep-table"><thead><tr><th>Channel</th><th class="num">Sales</th><th class="num">Cancelled</th><th class="num">Net</th><th class="num hide-narrow">Avg order</th><th class="hide-narrow">Share</th></tr></thead><tbody>
+        <div class="table-scroll"><table class="data keep-table"><thead><tr><th>Channel</th><th class="num">Sales</th><th class="num">Cancelled</th><th class="num">Net</th><th class="num hide-narrow">Discounts</th><th class="num hide-narrow">Avg order</th><th class="hide-narrow">Share</th></tr></thead><tbody>
             @foreach ($s['channels'] as $c)
                 <tr><td><a href="{{ route('admin.finance.summary', array_merge($f->query(), ['channel' => $c->key])) }}"><strong>{{ $c->key }}</strong></a><small class="cell-sub">{{ $c->receipts }} receipts @if ($c->other) · {{ $m($c->other) }} other income @endif</small></td>
                     <td class="num">{{ $m($c->gross) }}</td><td class="num">{{ $c->cancelled ? '−'.$m($c->cancelled) : '—' }}</td><td class="num"><strong>{{ $sm($c->net) }}</strong></td>
+                    <td class="num hide-narrow">@if ($c->discount)<a href="{{ route('admin.reports.discounts', array_merge($f->query(), ['channel' => $c->key])) }}">{{ $m($c->discount) }}</a>@else — @endif</td>
                     <td class="num hide-narrow">{{ $c->aov === null ? '—' : $m($c->aov) }}</td>
                     <td class="share-cell hide-narrow"><span class="bd-bar" aria-hidden="true"><span style="width: {{ max(0, round($c->share, 1)) }}%"></span></span><small>{{ $pct($c->share) }}</small></td></tr>
             @endforeach

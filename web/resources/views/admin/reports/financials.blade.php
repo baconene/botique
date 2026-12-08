@@ -28,7 +28,7 @@
 
 <section class="metric-grid report-kpis kpi-4" aria-label="Totals">
     <div class="stat featured"><span>Net result</span><strong>{{ $sm($t['net']) }}</strong><small>Margin {{ $I::pct($t['margin']) }}</small></div>
-    <div class="stat"><span>Net sales</span><strong>{{ $m($t['net_sales']) }}</strong><small>{{ $t['receipts'] }} receipts · {{ $m($t['cancelled']) }} cancelled</small></div>
+    <div class="stat"><span>Net sales</span><strong>{{ $m($t['net_sales']) }}</strong><small>{{ $t['receipts'] }} receipts · {{ $m($t['cancelled']) }} cancelled · <a href="{{ route('admin.reports.discounts', ['period' => 'custom', 'from' => $t['range']->from->toDateString(), 'to' => $t['range']->to->toDateString()]) }}">{{ $m($t['discounts']) }} discounts</a></small></div>
     <div class="stat"><span>Other income</span><strong>{{ $m($t['other_income']) }}</strong><small>Income adjustments</small></div>
     <div class="stat"><span>Expenses</span><strong>{{ $m($t['expenses']) }}</strong><small>{{ $I::pct($t['expense_ratio']) }} of income</small></div>
 </section>
@@ -86,7 +86,7 @@
         @foreach ($periods as $p)
             <tr><td>{{ $p['range']->label }}</td>@foreach ($channelNames as $c)@php($row = $p['channels']->firstWhere('key', $c))<td class="num">{{ $row ? $sm($row->net) : '—' }}</td>@endforeach</tr>
         @endforeach
-    </tbody><tfoot><tr><th>Total</th>@foreach ($channelNames as $c)@php($row = $t['channels']->firstWhere('key', $c))<td class="num">{{ $row ? $sm($row->net) : '—' }}@if ($row)<small class="cell-sub">{{ $I::pct($row->share) }} · {{ $row->receipts }} receipts</small>@endif</td>@endforeach</tr></tfoot></table></div>@endif
+    </tbody><tfoot><tr><th>Total</th>@foreach ($channelNames as $c)@php($row = $t['channels']->firstWhere('key', $c))<td class="num">{{ $row ? $sm($row->net) : '—' }}@if ($row)<small class="cell-sub">{{ $I::pct($row->share) }} · {{ $row->receipts }} receipts @if ($row->discount) · {{ $m($row->discount) }} discounts @endif</small>@endif</td>@endforeach</tr></tfoot></table></div>@endif
 </section>
 
 <div class="two-col section-space">

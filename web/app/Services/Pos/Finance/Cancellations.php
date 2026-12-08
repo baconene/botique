@@ -65,6 +65,8 @@ class Cancellations
                 'sale' => (array) $sale,
                 'lines' => DB::table('sale_lines')->where('sale_number', $number)->orderBy('line_no')->get()->map(fn ($l) => (array) $l)->all(),
                 'cancellation' => ($c = DB::table('pos_sale_cancellations')->where('sale_number', $number)->first()) ? (array) $c : null,
+                'discount' => ($dd = DB::table('pos_sale_discounts')->where('sale_number', $number)->first()) ? (array) $dd : null,
+                'line_discounts' => DB::table('pos_sale_line_discounts')->where('sale_number', $number)->orderBy('line_no')->get()->map(fn ($x) => (array) $x)->all(),
             ];
             DB::table('pos_fin_audit')->insert([
                 'subject' => 'sale', 'adjustment_id' => $number, 'adjustment_code' => Ledger::saleCode($number), 'action' => 'deleted',
@@ -73,6 +75,8 @@ class Cancellations
             ]);
             DB::table('sale_lines')->where('sale_number', $number)->delete();
             DB::table('pos_sale_cancellations')->where('sale_number', $number)->delete();
+            DB::table('pos_sale_discounts')->where('sale_number', $number)->delete();
+            DB::table('pos_sale_line_discounts')->where('sale_number', $number)->delete();
             DB::table('pos_sale_requests')->where('sale_number', $number)->delete();
             DB::table('sales')->where('number', $number)->delete();
 

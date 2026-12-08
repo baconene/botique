@@ -19,11 +19,20 @@
     @foreach ($sale->lines as $l)
         <div>{{ $l->name }}</div>
         <div class="r"><span>&nbsp;&nbsp;{{ $l->quantity }} x {{ $L::money($l->unit_price) }} {{ trim($l->size.' / '.$l->color, ' /') }}</span><span>{{ $L::money($l->unit_price * $l->quantity) }}</span></div>
+        @php($ld = ($lineDiscounts ?? collect())->get($l->line_no))
+        @if ($ld && $ld->list_cents > $ld->unit_cents)
+            <div class="r" style="font-size:11px"><span>&nbsp;&nbsp;&nbsp;&nbsp;was {{ $L::money($ld->list_cents / 100) }}, less {{ $L::money(($ld->list_cents - $ld->unit_cents) / 100) }} each</span><span>(saved {{ $L::money(($ld->list_cents - $ld->unit_cents) * $ld->quantity / 100) }})</span></div>
+        @endif
     @endforeach
     <hr>
     <div class="r"><span>Subtotal</span><span>{{ $L::money($sale->subtotal) }}</span></div>
-    @if ((float) $sale->discount_amount > 0)
-        <div class="r"><span>Discount ({{ rtrim(rtrim($sale->discount_percent, '0'), '.') }}%)</span><span>-{{ $L::money($sale->discount_amount) }}</span></div>
+    @php($fixedC = (int) ($fixedDiscount->fixed_cents ?? 0))
+    @php($pctC = max(0, (int) round((float) $sale->discount_amount * 100) - $fixedC))
+    @if ($pctC > 0)
+        <div class="r"><span>Discount ({{ rtrim(rtrim($sale->discount_percent, '0'), '.') }}%)</span><span>-{{ $L::money($pctC / 100) }}</span></div>
+    @endif
+    @if ($fixedC > 0)
+        <div class="r"><span>{{ ($fixedDiscount->reason ?? '') !== '' ? $fixedDiscount->reason : 'Discount' }}</span><span>-{{ $L::money($fixedC / 100) }}</span></div>
     @endif
     <div class="r"><span>Tax ({{ rtrim(rtrim($sale->tax_rate, '0'), '.') }}%)</span><span>{{ $L::money($sale->tax) }}</span></div>
     <div class="r" style="font-weight:700; font-size: 14px"><span>TOTAL</span><span>{{ $L::money($sale->total) }}</span></div>

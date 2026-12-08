@@ -84,6 +84,13 @@ Laravel-owned `pos_fin_adjustments` (manual income/expense; cancelling adds a re
 Every write is idempotent via `client_ref`. Accounting period start day (`Finance.periodStartDay`, default 1) and tender
 details with QR codes (`Checkout.tenderDetails`, files on the public disk under `tender-qr/`) live in `settings`.
 Code: `app/Services/Pos/Finance/`. Permissions: view `sales.view`, adjustments `settings.manage`, cancel order `refund`.
+**Discounts** (web POS). Besides `discount_percent`, a sale can carry a peso discount (`discount_fixed`, optional reason). It goes into
+`Money::saleTotals` as `$fixedDiscountCents` (default 0, so totals for register sales are unchanged) and is added to `sales.discount_amount`.
+When an off-store channel (anything other than blank / "In store") pays less than the total, the POS asks whether to record the gap as a
+discount ("Short payment from <channel>"). Laravel-owned tables keep the detail for reports: `pos_sale_discounts` (peso discount, reason, channel)
+and `pos_sale_line_discounts` (catalogue price vs price charged per line). Both are snapshotted and removed when a cancelled order is deleted.
+Reports → Discounts (`Reports/DiscountInsights`, `sales.view`) shows discounts by channel, product, reason and order. The Windows app is not
+changed; a price lowered at a register has no list price, so it is not broken out per item.
 
 Local dev uses SQLite (`web/.env`). On Forge, point `.env` at the server's MySQL. The POS tables (`products`, `sales`,
 `sale_lines`, `stock_movements`, `counters`, `settings`, `schema_info`) are owned by `MySqlStore` migrations (see the

@@ -32,7 +32,10 @@ class Ledger
     public function entries(Range $r, array $f = []): Collection
     {
         $sales = $this->salesQuery($f)->whereBetween('s.sale_date', [$r->from, $r->to])
-            ->get(['s.number', 's.sale_date', 's.total', 's.tax', 's.payment_method', 's.channel', 's.refunded', 's.refund_date', 's.cashier']);
+            ->get(['s.number', 's.sale_date', 's.total', 's.tax', 's.payment_method', 's.channel', 's.refunded', 's.refund_date', 's.cashier', 's.discount_amount']);
+        // Item discounts (catalogue price − price charged) recorded by the web POS, per receipt.
+        $itemDisc = DB::table('pos_sale_line_discounts')->whereIn('sale_number', $sales->pluck('number')->all() ?: [0])
+            ->groupBy('sale_number')->selectRaw('sale_number, SUM((list_cents - unit_cents) * quantity) as c')->pluck('c', 'sale_number');
         $cancelled = $this->salesQuery($f)->where('s.refunded', true)->whereBetween('s.refund_date', [$r->from, $r->to])
             ->leftJoin('pos_sale_cancellations as c', 'c.sale_number', '=', 's.number')
             ->get(['s.number', 's.sale_date', 's.total', 's.tax', 's.payment_method', 's.channel', 's.refund_date', 'c.reason', 'c.staff_name']);
@@ -46,6 +49,7 @@ class Ledger
                 'tender' => (string) $s->payment_method, 'channel' => CheckoutOptions::label($s->channel), 'category' => 'Sales',
                 'amount' => Money::toCents($s->total), 'tax' => Money::toCents($s->tax ?? 0), 'side' => 'sales',
                 'cancelled' => (bool) $s->refunded, 'staff' => (string) $s->cashier, 'adjustment_id' => null, 'order' => 1,
+                'discount' => Money::toCents($s->discount_amount ?? 0) + (int) ($itemDisc[$s->number] ?? 0),
             ]);
         }
         foreach ($cancelled as $s) {
@@ -120,6 +124,8 @@ class Ledger
             'cancel_count' => $cancels->count(),
             'net_sales' => $netSales,
             'tax' => (int) $e->sum('tax'),
+            // Discounts given on receipts that were not cancelled (receipt discounts + recorded item discounts).
+            'discounts' => (int) $kept->sum(fn ($x) => $x->discount ?? 0),
             'other_income' => $otherIncome,
             'expenses' => $expenses,
             'net' => (int) $e->sum('amount'),
@@ -166,6 +172,7 @@ class Ledger
             return (object) [
                 'key' => (string) $k, 'gross' => (int) $sales->sum('amount'), 'cancelled' => -(int) $g->where('kind', 'cancellation')->sum('amount'),
                 'other' => (int) $g->where('side', 'income')->sum('amount'), 'net' => $net, 'receipts' => $sales->count(),
+                'discount' => (int) $kept->sum(fn ($x) => $x->discount ?? 0),
                 'aov' => $kept->count() ? intdiv((int) $kept->sum('amount'), $kept->count()) : null, 'share' => $net / $netAll * 100,
             ];
         })->sortByDesc('net')->values();

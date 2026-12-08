@@ -6,7 +6,7 @@
     <title>Staff sign in – {{ $store['StoreName'] }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=1">
-    <link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=11">
+    <link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=12">
     <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 </head>
 <body class="ny-auth">

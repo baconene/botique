@@ -401,7 +401,24 @@
 .pay-total[open] > summary span::after { content: 'hide'; }
 .pay-total > summary strong { font: 700 28px/1 var(--serif); }
 .pay-total .row { min-height: 36px; }
-.pay-total #disc { width: 96px !important; text-align: right; }
+.pay-total #disc, .pay-total #disc-fixed { width: 96px !important; text-align: right; }
+.disc-badge { font-size: 11px; font-weight: 600; line-height: 1; font-style: normal; color: var(--ok, #1a7f4b); background: #e8f6ee; border-radius: 999px; padding: 4px 8px; }
+.disc-reason-row { gap: 8px; }
+.disc-reason-row small { color: var(--muted); }
+.cl-off { color: var(--ok, #1a7f4b); font-weight: 600; font-size: .9em; }
+.short-hint { margin: 6px 0 0; font-size: 13px; color: var(--bad, #b42318); background: #fdf1f0; border-radius: 10px; padding: 8px 10px; }
+.short-dialog { border: 0; border-radius: 18px; padding: 22px; width: min(440px, calc(100vw - 32px)); box-shadow: 0 20px 60px rgba(30, 20, 50, .3); }
+.short-dialog::backdrop { background: rgba(20, 14, 32, .45); }
+.short-dialog h2 { margin: 0 0 12px; font-size: 20px; }
+.short-dialog p { color: var(--muted); font-size: 14px; margin: 12px 0 18px; }
+.short-sum { display: grid; gap: 6px; margin: 0; }
+.short-sum div { display: flex; justify-content: space-between; }
+.short-sum dt { color: var(--muted); }
+.short-sum dd { margin: 0; font-weight: 600; }
+.short-sum .short-gap { border-top: 1px solid var(--line); padding-top: 6px; }
+.short-sum .short-gap dd { color: var(--bad, #b42318); }
+.short-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 520px) { .short-actions .btn { flex: 1 1 100%; } }
 .pay-total[open] { padding-bottom: 8px; }
 
 /* compact item rows: one line of name, one line of details */

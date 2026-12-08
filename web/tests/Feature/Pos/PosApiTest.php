@@ -114,7 +114,7 @@ class PosApiTest extends TestCase
     public function test_money_matches_windows_app_rounding(): void
     {
         $t = Money::saleTotals([['unit_cents' => 11000, 'quantity' => 2]], '10', '7');
-        $this->assertSame(['subtotal' => 22000, 'discount' => 2200, 'tax' => 1386, 'total' => 21186], $t);
+        $this->assertSame(['subtotal' => 22000, 'discount' => 2200, 'fixed' => 0, 'tax' => 1386, 'total' => 21186], $t);
 
         // half-cent cases round away from zero: 0.125 * 100 = 12.5 cents -> 13
         $this->assertSame(13, Money::mulDivRound(125, 1, 10));

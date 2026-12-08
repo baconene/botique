@@ -60,16 +60,22 @@ final class Money
      * @param  array<int, array{unit_cents:int, quantity:int}>  $lines
      * @return array{subtotal:int, discount:int, tax:int, total:int}  cents
      */
-    public static function saleTotals(array $lines, string|int|float $discountPercent, string|int|float $taxRatePercent): array
+    /**
+     * $fixedDiscountCents: an extra peso discount on the receipt after the percent discount (web POS only, e.g. a
+     * channel that paid short). Registers never send it, so for them this stays identical to SaleMath.Compute.
+     */
+    public static function saleTotals(array $lines, string|int|float $discountPercent, string|int|float $taxRatePercent, int $fixedDiscountCents = 0): array
     {
         $subtotal = 0;
         foreach ($lines as $l) {
             $subtotal += $l['unit_cents'] * $l['quantity'];
         }
         $discount = self::mulDivRound($subtotal, self::scaled($discountPercent, 2), 10000);      // percent with 2 dp
+        $fixed = max(0, min($fixedDiscountCents, $subtotal - $discount));
+        $discount += $fixed;
         $taxable = $subtotal - $discount;
         $tax = self::mulDivRound($taxable, self::scaled($taxRatePercent, 3), 100000);           // percent with 3 dp
 
-        return ['subtotal' => $subtotal, 'discount' => $discount, 'tax' => $tax, 'total' => $taxable + $tax];
+        return ['subtotal' => $subtotal, 'discount' => $discount, 'fixed' => $fixed, 'tax' => $tax, 'total' => $taxable + $tax];
     }
 }

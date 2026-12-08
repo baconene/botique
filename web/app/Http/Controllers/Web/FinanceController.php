@@ -106,6 +106,14 @@ class FinanceController extends Controller
         ]);
     }
 
+    /** Reports → Discounts: by channel, product and order (same period / tender / channel filter as Financials). */
+    public function discounts(Request $request, \App\Services\Pos\Reports\DiscountInsights $insights): View
+    {
+        $f = Filters::fromRequest($request, $this->settings);
+
+        return view('admin.reports.discounts', $this->common($f) + ['d' => $insights->report($f->range, $f->scope())]);
+    }
+
     public function createAdjustment(Request $request, string $side): View
     {
         abort_unless(in_array($side, ['income', 'expense'], true), 404);

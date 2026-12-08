@@ -31,6 +31,8 @@ class SaleService
             'lines.*.unit_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
             'discount_percent' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
+            'discount_fixed' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'],   // web POS: peso discount on the receipt
+            'discount_reason' => ['nullable', 'string', 'max:200'],
             'payment_method' => ['required', 'string', Rule::in(app(CheckoutOptions::class)->acceptedTenders())],
             'channel' => ['nullable', 'string', Rule::in(app(CheckoutOptions::class)->channels())],
             'amount_tendered' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999'],
@@ -84,7 +86,8 @@ class SaleService
                 $priceChanged = true;
             }
         }
-        if (($priceChanged || Money::scaled((string) ($data['discount_percent'] ?? '0'), 2) > 0) && ! $staff->hasPermission('discount')) {
+        $fixedCents = Money::toCents((string) ($data['discount_fixed'] ?? '0'));
+        if (($priceChanged || $fixedCents > 0 || Money::scaled((string) ($data['discount_percent'] ?? '0'), 2) > 0) && ! $staff->hasPermission('discount')) {
             throw new AccessDeniedHttpException('Your role does not allow discounts or price changes.');
         }
         if (! array_filter($lines, fn ($l) => $l['name'] !== '')) {
@@ -93,7 +96,7 @@ class SaleService
 
         $discountPct = (string) ($data['discount_percent'] ?? '0');
         $taxRate = $this->settings->get('TaxRatePercent');
-        $t = Money::saleTotals($lines, $discountPct, $taxRate);
+        $t = Money::saleTotals($lines, $discountPct, $taxRate, $fixedCents);
 
         $method = $data['payment_method'];
         $tendered = $t['total'];
@@ -108,7 +111,7 @@ class SaleService
         $date = isset($data['sale_date']) ? Carbon::parse($data['sale_date'])->setTimezone(config('app.timezone')) : now();
 
         try {
-            return DB::transaction(function () use ($data, $lines, $t, $method, $tendered, $terminal, $cashier, $date, $staff, $discountPct, $taxRate, $fingerprint) {
+            return DB::transaction(function () use ($data, $lines, $t, $method, $tendered, $terminal, $cashier, $date, $staff, $discountPct, $taxRate, $fingerprint, $fixedCents, $products) {
                 $number = $this->inventory->nextNumber('sale');
                 $sale = Sale::create([
                     'number' => $number,
@@ -140,6 +143,23 @@ class SaleService
                         'unit_price' => Money::format($l['unit_cents']),
                         'quantity' => $l['quantity'],
                         'unit_cost' => $l['unit_cost'],
+                    ]);
+                }
+                // Per-item discounts: keep the catalogue price the line was discounted from.
+                foreach ($lines as $i => $l) {
+                    $p = $l['product_id'] !== '' ? $products->get($l['product_id']) : null;
+                    if ($p && Money::toCents($p->price) > $l['unit_cents']) {
+                        DB::table('pos_sale_line_discounts')->insert([
+                            'sale_number' => $number, 'line_no' => $i + 1, 'list_cents' => Money::toCents($p->price),
+                            'unit_cents' => $l['unit_cents'], 'quantity' => $l['quantity'],
+                        ]);
+                    }
+                }
+                if ($t['fixed'] > 0) {
+                    DB::table('pos_sale_discounts')->insert([
+                        'sale_number' => $number, 'fixed_cents' => $t['fixed'],
+                        'reason' => mb_substr(trim((string) ($data['discount_reason'] ?? '')), 0, 200),
+                        'channel' => (string) ($data['channel'] ?? ''), 'staff_name' => $cashier, 'created_at' => now(),
                     ]);
                 }
                 $quantities = $this->applyStock($lines, -1, 'sale', $sale->code, $terminal);
@@ -208,13 +228,19 @@ class SaleService
             isset($l['unit_price']) && $l['unit_price'] !== '' ? Money::toCents($l['unit_price']) : null,
         ], $data['lines'] ?? []);
 
-        return hash('sha256', json_encode([
+        $parts = [
             (string) ($data['payment_method'] ?? ''),
             (string) ($data['channel'] ?? ''),
             Money::scaled((string) ($data['discount_percent'] ?? '0'), 2),
             isset($data['amount_tendered']) && $data['amount_tendered'] !== '' ? Money::toCents($data['amount_tendered']) : null,
             $lines,
-        ]));
+        ];
+        $fixed = Money::toCents((string) ($data['discount_fixed'] ?? '0'));
+        if ($fixed > 0) {
+            $parts[] = $fixed;   // only when used, so earlier requests keep the same fingerprint
+        }
+
+        return hash('sha256', json_encode($parts));
     }
 
     /** Whether a client_ref was recorded by this staff member, and as which sale (for a POS that reloaded mid-save). */

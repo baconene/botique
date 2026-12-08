@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Storage;
 class DataReset
 {
     /** Tables cleared, in a safe order (lines before sales). */
-    public const TABLES = ['pos_fin_adjustments', 'pos_sale_cancellations', 'pos_parcel_lines', 'pos_parcels', 'sale_lines', 'sales', 'pos_sale_requests', 'stock_movements', 'product_images', 'products'];
+    public const TABLES = ['pos_fin_adjustments', 'pos_sale_cancellations', 'pos_sale_discounts', 'pos_sale_line_discounts', 'pos_parcel_lines', 'pos_parcels', 'sale_lines', 'sales', 'pos_sale_requests', 'stock_movements', 'product_images', 'products'];
 
     /** What would be deleted right now. */
     public function counts(): array
@@ -43,7 +43,7 @@ class DataReset
      */
     public function backup(): array
     {
-        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines', 'pos_fin_adjustments', 'pos_sale_cancellations', 'pos_fin_audit'];
+        $tables = ['products', 'product_images', 'sales', 'sale_lines', 'stock_movements', 'settings', 'counters', 'pos_sellers', 'pos_parcels', 'pos_parcel_lines', 'pos_fin_adjustments', 'pos_sale_cancellations', 'pos_sale_discounts', 'pos_sale_line_discounts', 'pos_fin_audit'];
 
         return [
             'app' => 'Boutique POS',

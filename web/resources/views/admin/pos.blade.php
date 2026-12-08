@@ -86,14 +86,20 @@
                 <span class="pay-step-label">Step 2 of 2 · Payment</span>
             </div>
             <details class="pay-total">
-                <summary><span>Total</span><strong id="total">–</strong></summary>
+                <summary><span>Total <em class="disc-badge" id="disc-badge" hidden></em></span><strong id="total">–</strong></summary>
                 <div class="row"><span>Subtotal</span><strong id="sub">–</strong></div>
                 <div class="row">
                     <label for="disc">Discount %</label>
                     <input id="disc" type="number" min="0" max="100" step="0.5" value="0" @disabled(!$canDiscount)
                            title="{{ $canDiscount ? '' : 'Your role does not allow discounts' }}">
                 </div>
-                <div class="row"><span>Discount</span><span id="discAmt">–</span></div>
+                <div class="row">
+                    <label for="disc-fixed">Discount {{ config('pos.currency_symbol') }}</label>
+                    <input id="disc-fixed" inputmode="decimal" placeholder="0.00" @disabled(!$canDiscount) aria-describedby="disc-reason">
+                </div>
+                <div class="row disc-reason-row" id="disc-reason-row" hidden><small id="disc-reason"></small><button type="button" class="btn small ghost" id="disc-clear">Remove</button></div>
+                <div class="row"><span>Receipt discount</span><span id="discAmt">–</span></div>
+                <div class="row" id="item-disc-row" hidden><span>Item discounts <small>(in the prices)</small></span><span id="itemDiscAmt">–</span></div>
                 <div class="row"><span>Tax ({{ rtrim(rtrim(number_format((float) $store['TaxRatePercent'], 3), '0'), '.') }}%)</span><span id="tax">–</span></div>
             </details>
         @php($firstTender = in_array('Cash', $tenders, true) ? 'Cash' : $tenders[0])
@@ -124,7 +130,7 @@
             @endif
         @endforeach
         <div id="cash-box" @if ($firstTender !== 'Cash') style="display:none" @endif>
-            <label for="tendered">Cash received</label>
+            <label for="tendered" id="tendered-label">Cash received</label>
             <input id="tendered" inputmode="decimal" placeholder="Leave blank for exact amount">
             <div class="quick">
                 <button class="btn small ghost" type="button" data-q="0">Exact</button>
@@ -132,6 +138,7 @@
                 <button class="btn small ghost" type="button" data-q="1000">{{ config('pos.currency_symbol') }}1,000</button>
             </div>
             <div class="row"><span>Change due</span><strong id="change">–</strong></div>
+            <p class="short-hint" id="short-hint" hidden></p>
         </div>
         <p class="pos-msg" id="checkout-msg" role="status"></p>
         <button class="btn ok block complete-btn" type="button" id="complete" data-state="empty" aria-describedby="complete-hint">
@@ -153,6 +160,19 @@
     <button class="btn accent" type="button" id="open-checkout" aria-controls="checkout" aria-expanded="false" disabled>Review &amp; pay</button>
 </div>
 
+<dialog class="short-dialog" id="short-dialog" aria-labelledby="short-title">
+    <h2 id="short-title"><span id="short-channel"></span> paid less than the total</h2>
+    <dl class="short-sum">
+        <div><dt>Total</dt><dd id="short-total"></dd></div>
+        <div><dt>Received</dt><dd id="short-paid"></dd></div>
+        <div class="short-gap"><dt>Short</dt><dd id="short-amount"></dd></div>
+    </dl>
+    <p>Record the short amount as a discount on this receipt? The total becomes what was received, and the discount shows in Reports → Discounts under this channel.</p>
+    <div class="short-actions">
+        <button type="button" class="btn ghost" id="short-no">No, change the amount</button>
+        <button type="button" class="btn accent" id="short-yes">Yes, record discount and complete</button>
+    </div>
+</dialog>
 <div class="modal" id="done" role="dialog" aria-modal="true" aria-labelledby="done-title" aria-describedby="done-detail">
     <div class="box">
         <h2 class="eyebrow" id="done-title">Sale complete</h2>
@@ -168,7 +188,7 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/pos.js') }}?v=11"></script>
+<script src="{{ asset('js/pos.js') }}?v=12"></script>
 <script>
 // Tender QR: match the selected tender after a restored sale, and enlarge the QR for the customer.
 (() => {

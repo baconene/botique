@@ -13,6 +13,9 @@
     let cart = [];           // {product_id, barcode, name, size, color, price (cents), quantity, stock}
     let method = (document.querySelector('[data-m].on') || { dataset: { m: 'Cash' } }).dataset.m;
     let channel = (document.querySelector('[data-ch].on') || { dataset: { ch: '' } }).dataset.ch;
+    let discFixed = 0;      // peso discount on the whole receipt (cents), e.g. a channel that paid short
+    let discReason = '';
+    const offStore = () => channel !== '' && channel !== 'In store';
     let clientRef = newRef(); // one per sale: a retried request can never charge twice
     let busy = false;
     const narrow = window.matchMedia('(max-width: 1000px)');
@@ -134,8 +137,8 @@
                     '<div class="cl-info"><strong>' + esc(l.name) + '</strong>' +
                     '<span class="cl-meta"><span class="cl-var">' + esc(variant || 'No size or colour') + '</span>' + (canDiscount
                         ? (editing === i
-                            ? '<label class="cl-price">' + esc(cur) + '<input data-price="' + i + '" value="' + (l.price / 100).toFixed(2) + '" inputmode="decimal" aria-label="Price of ' + esc(l.name) + '"></label>'
-                            : '<button type="button" class="cl-price-btn" data-edit="' + i + '" aria-label="Change the price of ' + esc(l.name) + ', now ' + money(l.price) + '">' + money(l.price) + (l.price !== l.list ? ' <s>' + money(l.list) + '</s>' : '') + ' ✎</button>')
+                            ? '<label class="cl-price">Off each<input data-off="' + i + '" value="' + (l.list > l.price ? ((l.list - l.price) / 100).toFixed(2) : '') + '" placeholder="₱ or %" inputmode="decimal" aria-label="Discount on each ' + esc(l.name) + ', in pesos or percent (e.g. 50 or 10%)"></label>'
+                            : '<button type="button" class="cl-price-btn" data-edit="' + i + '" aria-label="Discount ' + esc(l.name) + ', now ' + money(l.price) + '">' + money(l.price) + (l.list && l.price < l.list ? ' <s>' + money(l.list) + '</s> <span class="cl-off">−' + money(l.list - l.price) + '</span>' : ' · discount') + ' ✎</button>')
                         : '<span class="cl-plain">' + money(l.price) + '</span>') +
                     '</span>' + (short ? '<em>Only ' + Math.max(0, l.stock) + ' in stock</em>' : '') + '</div>' +
                     '<div class="cl-qty" role="group" aria-label="Quantity of ' + esc(l.name) + '">' +
@@ -145,7 +148,7 @@
                     '<strong class="cl-total">' + money(l.price * l.quantity) + '</strong>' +
                     '<button type="button" class="cl-rm" data-rm="' + i + '" aria-label="Remove ' + esc(l.name) + ' ' + esc(variant) + '">✕</button></li>';
             }).join('');
-            const box = list.querySelector('[data-price="' + editing + '"]');
+            const box = list.querySelector('[data-off="' + editing + '"]');
             if (box) { box.focus(); box.select(); }
             if (typeof focusLine === 'number') {
                 const li = list.querySelector('[data-line="' + focusLine + '"]');
@@ -168,16 +171,26 @@
     $('cart').addEventListener('change', (e) => {
         const el = e.target;
         if (el.dataset.qty !== undefined) { const q = parseInt(el.value, 10); cart[+el.dataset.qty].quantity = q > 0 ? Math.min(q, 999) : 1; render(); }
-        if (el.dataset.price !== undefined) { const c = cents(el.value); const l = cart[+el.dataset.price]; l.price = c >= 0 ? c : l.price; editing = -1; render(); }
+        if (el.dataset.off !== undefined) {
+            // Ignore the second "change" the browser fires when render() removes the focused box.
+            if (+el.dataset.off !== editing) return;
+            const l = cart[+el.dataset.off];
+            const base = l.list || l.price;
+            const v = el.value.trim();
+            const off = v === '' ? 0 : v.endsWith('%') ? roundHalfAway(base * Math.min(100, Math.max(0, parseFloat(v) || 0)) / 100) : Math.max(0, cents(v) || 0);
+            l.list = base;
+            l.price = Math.max(0, base - off);
+            editing = -1; render();
+        }
     });
     $('cart').addEventListener('keydown', (e) => {
-        if (e.target.dataset.price !== undefined && (e.key === 'Enter' || e.key === 'Escape')) {
+        if (e.target.dataset.off !== undefined && (e.key === 'Enter' || e.key === 'Escape')) {
             e.preventDefault();
             if (e.key === 'Enter') e.target.dispatchEvent(new Event('change', { bubbles: true })); else { editing = -1; render(); }
         }
     });
     $('cart').addEventListener('focusout', (e) => {
-        if (e.target.dataset.price !== undefined) setTimeout(() => { if (editing === +e.target.dataset.price) { editing = -1; render(); } }, 150);
+        if (e.target.dataset.off !== undefined) setTimeout(() => { if (editing === +e.target.dataset.off) { editing = -1; render(); } }, 150);
     });
 
     /** Takes one piece of a product off the sale (the − on its grid card). */
@@ -205,9 +218,17 @@
     function totals() {
         const sub = cart.reduce((s, l) => s + l.price * l.quantity, 0);
         const pct = canDiscount ? Math.min(Math.max(parseFloat($('disc').value) || 0, 0), 100) : 0;
-        const disc = roundHalfAway(sub * pct / 100);
+        const pctDisc = roundHalfAway(sub * pct / 100);
+        const disc = pctDisc + Math.max(0, Math.min(canDiscount ? discFixed : 0, sub - pctDisc));
         const tax = roundHalfAway((sub - disc) * taxRate / 100);
         const total = sub - disc + tax;
+        const listSub = cart.reduce((s, l) => s + (l.list || l.price) * l.quantity, 0);
+        $('item-disc-row').hidden = listSub <= sub;
+        $('itemDiscAmt').textContent = '−' + money(listSub - sub);
+        $('disc-reason-row').hidden = !(discFixed > 0 && discReason);
+        $('disc-reason').textContent = discReason;
+        $('disc-badge').hidden = !(disc > 0 || listSub > sub);
+        $('disc-badge').textContent = 'saved ' + money(disc + listSub - sub);
         $('sub').textContent = money(sub);
         $('discAmt').textContent = disc ? '−' + money(disc) : money(0);
         $('tax').textContent = money(tax);
@@ -227,17 +248,30 @@
         if (!count) $('bar-last').textContent = '';
         if (!count) closeCheckout();
         const t = $('tendered').value.trim();
-        if (method === 'Cash' && t) {
+        let short = 0;
+        if ((method === 'Cash' || offStore()) && t) {
             const ch = cents(t) - total;
-            $('change').textContent = ch >= 0 ? money(ch) : 'Short ' + money(-ch);
+            short = ch < 0 ? -ch : 0;
+            $('change').textContent = ch >= 0 ? money(method === 'Cash' ? ch : 0) : 'Short ' + money(-ch);
             $('change').style.color = ch >= 0 ? 'var(--ok)' : 'var(--bad)';
         } else { $('change').textContent = money(0); $('change').style.color = ''; }
+        const hint = $('short-hint');
+        hint.hidden = !(short > 0 && offStore() && canDiscount);
+        if (!hint.hidden) hint.textContent = (channel || 'The channel') + ' paid ' + money(short) + ' less. Completing the sale will ask to record it as a discount.';
         updateButton(total, count);
         persist();
         return total;
     }
 
     $('disc').addEventListener('input', totals);
+    $('disc-fixed').addEventListener('input', () => { discFixed = Math.max(0, cents($('disc-fixed').value) || 0); discReason = ''; totals(); });
+    $('disc-clear').addEventListener('click', () => { discFixed = 0; discReason = ''; $('disc-fixed').value = ''; totals(); });
+    // "Amount received": cash change for Cash; for online channels (TikTok, Shopee…) what the channel actually paid.
+    function syncReceived() {
+        const show = method === 'Cash' || offStore();
+        $('cash-box').style.display = show ? '' : 'none';
+        $('tendered-label').textContent = method === 'Cash' && !offStore() ? 'Cash received' : 'Amount received' + (offStore() ? ' from ' + channel : '');
+    }
     $('tendered').addEventListener('input', totals);
     const pick = (selector, b) => document.querySelectorAll(selector).forEach((x) => {
         x.classList.toggle('on', x === b);
@@ -246,14 +280,15 @@
     document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => {
         method = b.dataset.m;
         pick('[data-m]', b);
-        $('cash-box').style.display = method === 'Cash' ? '' : 'none';
+        syncReceived();
         document.querySelectorAll('[data-tender-info]').forEach((el) => { el.hidden = el.dataset.tenderInfo !== method; });
         totals();
     }));
     document.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => {
         channel = b.dataset.ch;
         pick('[data-ch]', b);
-        persist();
+        syncReceived();
+        totals();
     }));
     document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
         const q = parseInt(b.dataset.q, 10);
@@ -415,7 +450,7 @@
         try {
             if (saved || (!cart.length && !attempted)) { sessionStorage.removeItem(STORE); return; }
             sessionStorage.setItem(STORE, JSON.stringify({ ref: clientRef, cart: cart, method: method, channel: channel,
-                disc: $('disc').value, tendered: $('tendered').value, attempted: attempted, at: Date.now() }));
+                disc: $('disc').value, discFixed: discFixed, discReason: discReason, tendered: $('tendered').value, attempted: attempted, at: Date.now() }));
         } catch (e) { /* storage unavailable: retry protection still works while this page stays open */ }
     }
     function forget() { try { sessionStorage.removeItem(STORE); } catch (e) { /* ignore */ } }
@@ -435,7 +470,7 @@
     // Nothing in the sale can change while it is being saved.
     function setLocked(on) {
         root.classList.toggle('is-saving', on);
-        root.querySelectorAll('#cart input, #cart button, [data-m], [data-ch], [data-q], #disc, #tendered, #scan, #scan-go, .pick, .pick-minus, #clear-cart, .shelf-cats button')
+        root.querySelectorAll('#cart input, #cart button, [data-m], [data-ch], [data-q], #disc, #disc-fixed, #tendered, #scan, #scan-go, .pick, .pick-minus, #clear-cart, .shelf-cats button')
             .forEach((el) => {
                 if (on) { el.dataset.wasDisabled = el.disabled ? '1' : ''; el.disabled = true; }
                 else if (el.dataset.wasDisabled !== '1') { el.disabled = false; }
@@ -496,11 +531,19 @@
     async function complete() {
         if (busy || saved || $('done').classList.contains('show')) return;
         if (!cart.length) { say('Add at least one item first.', 'bad'); return; }
+        const tIn = $('tendered').value.trim();
+        if (!attempted && tIn && offStore() && canDiscount) {
+            const due = totals();
+            const got = cents(tIn);
+            if (got >= 0 && got < due) { askShort(due, got); return; }
+        }
         const payload = {
             client_ref: clientRef,
             payment_method: method,
             channel: channel,
             discount_percent: canDiscount ? (parseFloat($('disc').value) || 0) : 0,
+            discount_fixed: canDiscount && discFixed > 0 ? (discFixed / 100).toFixed(2) : undefined,
+            discount_reason: canDiscount && discFixed > 0 ? (discReason || 'Discount') : undefined,
             lines: cart.map((l) => ({ product_id: l.product_id, quantity: l.quantity, unit_price: (l.price / 100).toFixed(2) })),
         };
         const t = $('tendered').value.trim();
@@ -542,6 +585,39 @@
     }
     $('complete').addEventListener('click', complete);
 
+    // ---------------- short payment from an online channel → discount (asks first) ----------------
+    /** Receipt discount that makes the total exactly what was received (tax is added on top of the discounted subtotal). */
+    function fixedFor(received) {
+        const sub = cart.reduce((s, l) => s + l.price * l.quantity, 0);
+        const pct = Math.min(Math.max(parseFloat($('disc').value) || 0, 0), 100);
+        const pctDisc = roundHalfAway(sub * pct / 100);
+        const totalOf = (taxable) => taxable + roundHalfAway(taxable * taxRate / 100);
+        let best = 0;
+        const guess = Math.floor(received / (1 + taxRate / 100));
+        for (let x = guess - 3; x <= guess + 3; x++) { if (x >= 0 && x <= sub - pctDisc && totalOf(x) <= received && x >= best) best = x; }
+        return Math.max(0, sub - pctDisc - best);
+    }
+    function askShort(due, got) {
+        const dlg = $('short-dialog');
+        $('short-channel').textContent = channel;
+        $('short-paid').textContent = money(got);
+        $('short-total').textContent = money(due);
+        $('short-amount').textContent = money(due - got);
+        dlg.showModal();
+        $('short-yes').focus();
+    }
+    $('short-yes').addEventListener('click', () => {
+        const got = cents($('tendered').value.trim());
+        discFixed = fixedFor(got);
+        discReason = 'Short payment from ' + channel;
+        $('disc-fixed').value = (discFixed / 100).toFixed(2);
+        $('short-dialog').close();
+        totals();
+        say('Recorded ' + money(discFixed) + ' as a ' + channel + ' discount.', 'ok');
+        complete();
+    });
+    $('short-no').addEventListener('click', () => { $('short-dialog').close(); $('tendered').focus(); });
+
     function reset() {
         cart = [];
         clientRef = newRef();
@@ -549,6 +625,7 @@
         attempted = false;
         forget();
         $('disc').value = 0;
+        discFixed = 0; discReason = ''; $('disc-fixed').value = '';
         $('tendered').value = '';
         $('done').classList.remove('show');
         editing = -1;
@@ -579,6 +656,8 @@
         cart = Array.isArray(st.cart) ? st.cart : [];
         attempted = !!st.attempted;
         $('disc').value = st.disc || 0;
+        discFixed = +st.discFixed || 0; discReason = st.discReason || '';
+        $('disc-fixed').value = discFixed ? (discFixed / 100).toFixed(2) : '';
         $('tendered').value = st.tendered || '';
         const mb = Array.from(document.querySelectorAll('[data-m]')).find((b) => b.dataset.m === st.method);
         if (mb) mb.click();
