@@ -37,6 +37,63 @@
         });
     });
 
+    // ---- Product photos: make a plain white or black backdrop transparent so the shirt sits on the Nycah card. ----
+    // Flood-fills from the picture's edges, so a white shirt on a white backdrop keeps its body (it is enclosed by its outline).
+    const cutout = (img) => {
+        if (img.dataset.cut) return;
+        img.dataset.cut = 'checking';
+        try {
+            const max = 900;
+            const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+            if (!w || !h) return;
+            const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+            const cx = cv.getContext('2d', { willReadFrequently: true });
+            cx.drawImage(img, 0, 0, w, h);
+            const im = cx.getImageData(0, 0, w, h), d = im.data;
+            // 1) what colour is the border? count near-white and near-black edge pixels
+            let white = 0, black = 0, n = 0;
+            const lum = (i) => (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+            const spread = (i) => Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+            const edge = (x, y) => { const i = (y * w + x) * 4; n++; if (spread(i) < 18) { const l = lum(i); if (l > 232) white++; else if (l < 26) black++; } };
+            for (let x = 0; x < w; x += 2) { edge(x, 0); edge(x, h - 1); }
+            for (let y = 0; y < h; y += 2) { edge(0, y); edge(w - 1, y); }
+            // Plain backdrop = most of the border is one flat colour (a shirt may still touch an edge).
+            const mode = white / n > 0.55 && white > black * 4 ? 'white' : black / n > 0.55 && black > white * 4 ? 'black' : '';
+            if (!mode) { img.dataset.cut = 'photo'; return; }
+            // 2) flood fill from the edges through pixels close to the backdrop
+            const near = mode === 'white' ? (i) => spread(i) < 22 && lum(i) > 222 : (i) => spread(i) < 22 && lum(i) < 34;
+            const seen = new Uint8Array(w * h), stack = [];
+            const push = (p) => { if (!seen[p] && near(p * 4)) { seen[p] = 1; stack.push(p); } };
+            for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+            for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+            while (stack.length) {
+                const p = stack.pop(), x = p % w;
+                if (x > 0) push(p - 1); if (x < w - 1) push(p + 1);
+                if (p >= w) push(p - w); if (p < w * (h - 1)) push(p + w);
+            }
+            // 3) clear the backdrop, softening the rim so edges don't look jagged
+            for (let p = 0; p < w * h; p++) {
+                if (seen[p]) { d[p * 4 + 3] = 0; continue; }
+                const x = p % w;
+                const touches = (x > 0 && seen[p - 1]) || (x < w - 1 && seen[p + 1]) || (p >= w && seen[p - w]) || (p < w * (h - 1) && seen[p + w]);
+                if (touches) d[p * 4 + 3] = 150;
+            }
+            cx.putImageData(im, 0, 0);
+            cv.toBlob((blob) => {
+                if (!blob) return;
+                img.dataset.cut = mode;
+                img.src = URL.createObjectURL(blob);
+                img.classList.add('cut');
+                img.closest('.art')?.classList.add('is-cut');
+            }, 'image/png');
+        } catch (e) { img.dataset.cut = 'skip'; }   // e.g. a picture from another site the browser won't let us read
+    };
+    document.querySelectorAll('.art.has-photo img').forEach((img) => {
+        if (img.complete && img.naturalWidth) cutout(img);
+        else img.addEventListener('load', () => cutout(img), { once: true });
+    });
+
     const studio = document.querySelector('[data-style-studio]');
     if (studio) {
         const choices = [...studio.querySelectorAll('[data-style-choice]')];

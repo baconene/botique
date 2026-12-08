@@ -14,8 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('css/storefront.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/nycah.css') }}?v=3">
-    <script src="{{ asset('js/storefront.js') }}?v=3" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/nycah.css') }}?v=4">
+    <script src="{{ asset('js/storefront.js') }}?v=4" defer></script>
 </head>
 <body class="storefront nycah">
     <a class="skip-link" href="#main-content">Skip to content</a>
