@@ -95,10 +95,45 @@
             }, 'image/png');
         } catch (e) { img.dataset.cut = 'skip'; }   // e.g. a picture from another site the browser won't let us read
     };
-    document.querySelectorAll('.art.has-photo img').forEach((img) => {
+    const prepare = (img) => {
         if (img.complete && img.naturalWidth) cutout(img);
         else img.addEventListener('load', () => cutout(img), { once: true });
-    });
+    };
+    document.querySelectorAll('.art.has-photo img').forEach(prepare);
+
+    // ---- Item page: choosing a colour shows that colour's photo, its sizes in stock and its rows. ----
+    const picker = document.querySelector('[data-item-picker]');
+    if (picker) {
+        const art = picker.querySelector('[data-item-art]');
+        const sizes = JSON.parse((picker.querySelector('[data-color-sizes]') || {}).textContent || '{}');
+        const choose = (color, push) => {
+            const tpl = [...picker.querySelectorAll('template[data-art-for]')].find((t) => t.dataset.artFor === color);
+            if (!tpl) return;
+            art.replaceChildren(tpl.content.cloneNode(true));
+            const img = art.querySelector('.art.has-photo img');
+            if (img) prepare(img);
+            picker.querySelectorAll('[data-color]').forEach((a) => a.setAttribute('aria-checked', String(a.dataset.color === color)));
+            const name = picker.querySelector('[data-color-name]');
+            if (name) name.textContent = color || '—';
+            const inStock = sizes[color] || [];
+            picker.querySelectorAll('[data-size]').forEach((s) => s.classList.toggle('out', !inStock.includes(s.dataset.size)));
+            picker.querySelectorAll('[data-row-color]').forEach((r) => r.classList.toggle('other-color', r.dataset.rowColor !== color));
+            if (push) {
+                const u = new URL(location.href); u.searchParams.set('color', color);
+                history.replaceState(null, '', u);
+            }
+        };
+        picker.querySelectorAll('[data-color]').forEach((a) => {
+            a.addEventListener('click', (e) => { e.preventDefault(); choose(a.dataset.color, true); });
+            a.addEventListener('keydown', (e) => {   // arrow keys move between colours, like a radio group
+                if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+                e.preventDefault();
+                const all = [...picker.querySelectorAll('[data-color]')];
+                const next = all[(all.indexOf(a) + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length];
+                next.focus(); choose(next.dataset.color, true);
+            });
+        });
+    }
 
     const studio = document.querySelector('[data-style-studio]');
     if (studio) {
