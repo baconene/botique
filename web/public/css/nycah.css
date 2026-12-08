@@ -49,7 +49,26 @@
 .nycah .flash { background: rgba(165, 232, 215, .12); color: var(--ny-mint); }
 
 /* ---------- header ---------- */
-.nycah .boutique-header { background: rgba(5, 6, 8, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--ny-line); }
+/* See-through header that floats over the page; it frosts once you scroll so links stay readable. */
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--hdr-h, 84px) + 12px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.nycah .boutique-header { position: fixed; left: 0; right: 0; top: 0; background: transparent; border-bottom: 1px solid transparent;
+  transition: background-color .25s ease, border-color .25s ease, backdrop-filter .25s ease; }
+.nycah .boutique-header.scrolled { background: rgba(10, 10, 16, .45); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); border-bottom-color: rgba(255, 255, 255, .08); }
+.nycah main { padding-top: var(--hdr-h, 84px); }
+.nycah .ny-home { margin-top: calc(-1 * var(--hdr-h, 84px)); }
+.nycah .ny-hero { padding-top: calc(56px + var(--hdr-h, 84px)); }
+/* Icon buttons: hamburger for the navigation, magnifier for search */
+.nycah .header-search summary.nav-search, .nycah .mobile-navigation summary.nav-burger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 48px; padding: 0 14px;
+  background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
+.nycah .mobile-navigation summary.nav-burger { padding: 0; width: 48px; }
+.burger { position: relative; width: 20px; height: 14px; display: block; }
+.burger i { position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px; background: currentColor; transition: transform .25s ease, opacity .2s ease, top .25s ease; }
+.burger i:nth-child(1) { top: 0; } .burger i:nth-child(2) { top: 6px; } .burger i:nth-child(3) { top: 12px; }
+.mobile-navigation[open] .burger i:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.mobile-navigation[open] .burger i:nth-child(2) { opacity: 0; }
+.mobile-navigation[open] .burger i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+@media (max-width: 600px) { .nycah .nav-search-text { display: none; } .nycah .header-search summary.nav-search { width: 48px; padding: 0; } }
 .nycah .header-inner { min-height: 84px; }
 .ny-brand { display: flex; align-items: center; gap: 12px; }
 .ny-brand img { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; box-shadow: 0 0 0 1px var(--ny-line); }
@@ -61,7 +80,7 @@
 .nycah .header-search summary:hover, .nycah .mobile-navigation summary:hover { background: var(--ny-raise); }
 .nycah .header-search[open] summary, .nycah .mobile-navigation[open] summary { background: var(--ny-mint); color: var(--ny-black); }
 .nycah .header-search form { background: var(--ny-surface); border-color: var(--ny-line); box-shadow: 0 18px 40px rgba(0, 0, 0, .5); border-radius: 18px; }
-.nycah .mobile-navigation nav { background: var(--ny-ink) !important; }
+.nycah .mobile-navigation nav { background: rgba(14, 12, 20, .92) !important; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-radius: 0 0 20px 20px; border-bottom: 1px solid var(--ny-line); }
 
 /* ---------- spray-paint backdrop (pure CSS, echoes the logo splatter) ---------- */
 .ny-hero, .ny-visit { position: relative; isolation: isolate; overflow: hidden; }

@@ -1,6 +1,18 @@
 (() => {
     'use strict';
 
+    // Header floats over the page: keep the page offset equal to its height, and frost it once the page scrolls.
+    const header = document.querySelector('.boutique-header');
+    if (header) {
+        const root = document.documentElement;
+        const size = () => root.style.setProperty('--hdr-h', header.offsetHeight + 'px');
+        const frost = () => header.classList.toggle('scrolled', window.scrollY > 8 || header.querySelector('details[open]') !== null);
+        size(); frost();
+        window.addEventListener('resize', size);
+        window.addEventListener('scroll', frost, { passive: true });
+        header.addEventListener('toggle', frost, true);
+    }
+
     // Native disclosures remain functional when JavaScript is unavailable.
     const headerDisclosures = [...document.querySelectorAll('.boutique-header details')];
     headerDisclosures.forEach((disclosure) => {

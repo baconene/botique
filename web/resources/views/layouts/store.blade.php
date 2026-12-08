@@ -14,8 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('css/storefront.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/nycah.css') }}?v=2">
-    <script src="{{ asset('js/storefront.js') }}?v=2" defer></script>
+    <link rel="stylesheet" href="{{ asset('css/nycah.css') }}?v=3">
+    <script src="{{ asset('js/storefront.js') }}?v=3" defer></script>
 </head>
 <body class="storefront nycah">
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -32,14 +32,14 @@
                 <a href="{{ route('home') }}#visit">Visit us</a>
             </nav>
             <details class="header-search">
-                <summary>Search</summary>
+                <summary class="nav-search" aria-label="Search the shop"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-text">Search</span></summary>
                 <form action="{{ route('shop') }}" method="get" role="search">
                     <label for="store-search">Find your next tee</label>
                     <div class="search-row"><input id="store-search" type="search" name="q" maxlength="100" placeholder="Try Signature, Moss Green, Rust…" value="{{ request('q') }}"><button class="btn accent" type="submit">Search</button></div>
                 </form>
             </details>
             <details class="mobile-navigation">
-                <summary>Menu</summary>
+                <summary class="nav-burger" aria-label="Open navigation"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
                 <nav aria-label="Mobile navigation">
                     <a href="{{ route('shop') }}">Shop all</a>
                     <a href="{{ route('shop', ['category' => "Ladies' Crop Tops"]) }}">Crop tops</a>
