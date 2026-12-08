@@ -40,6 +40,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:staff', 'staff.session
     Route::middleware('pos.can:settings.manage')->group(function () {
         Route::put('settings/store', [SettingsController::class, 'store'])->name('settings.store');
         Route::put('settings/references', [SettingsController::class, 'references'])->name('settings.references');
+        Route::put('settings/colors', [SettingsController::class, 'colors'])->name('settings.colors');
         Route::put('settings/checkout', [SettingsController::class, 'checkout'])->name('settings.checkout');
         Route::put('settings/finance', [SettingsController::class, 'finance'])->name('settings.finance');
         Route::post('settings/tenders', [SettingsController::class, 'tenders'])->name('settings.tenders');

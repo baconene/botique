@@ -21,7 +21,13 @@ final class Look
 
     public static function hex(?string $color): string
     {
-        $c = mb_strtolower(trim((string) $color));
+        // Several colours ("Black, Red"): the first one is the main colour.
+        $parts = \App\Services\Pos\ColorPalette::split($color);
+        $first = $parts[0] ?? '';
+        if ($picked = \App\Services\Pos\ColorPalette::hexFor($first)) {
+            return $picked;   // the colour chosen with the colour picker always wins
+        }
+        $c = mb_strtolower($first);
         foreach (self::COLORS as $name => $hex) {
             if ($c === $name || str_contains($c, $name)) {
                 return $hex;
@@ -33,10 +39,54 @@ final class Look
         return "hsl({$h}, 28%, 62%)";
     }
 
+    /** CSS background for a swatch: one colour, or equal slices for several ("Black, Red"). */
+    public static function swatch(?string $color): string
+    {
+        $parts = \App\Services\Pos\ColorPalette::split($color);
+        if (count($parts) < 2) {
+            return self::hex($color);
+        }
+        $n = count($parts);
+        $stops = [];
+        foreach ($parts as $i => $p) {
+            $h = self::hex($p);
+            $stops[] = $h.' '.round($i / $n * 100, 2).'% '.round(($i + 1) / $n * 100, 2).'%';
+        }
+
+        return 'linear-gradient(135deg, '.implode(', ', $stops).')';
+    }
+
+    /**
+     * 'light', 'dark' or 'mid' for each colour of the item, joined by spaces ("light dark" for "White, Black").
+     * The storefront uses it to avoid erasing a white shirt along with a white photo backdrop (or black on black).
+     */
+    public static function tones(?string $color): string
+    {
+        $out = [];
+        foreach (\App\Services\Pos\ColorPalette::split($color) as $c) {
+            $h = self::hex($c);
+            if (preg_match('/^#[0-9a-f]{6}$/i', $h)) {
+                [$r, $g, $b] = sscanf($h, '#%02x%02x%02x');
+                $l = ($r * 299 + $g * 587 + $b * 114) / 1000;
+                $out[] = $l > 200 ? 'light' : ($l < 60 ? 'dark' : 'mid');
+            } else {
+                $out[] = self::isLight($c) ? 'light' : 'mid';
+            }
+        }
+
+        return implode(' ', array_unique($out));
+    }
+
     /** Light colors need dark outlines and text. */
     public static function isLight(?string $color): bool
     {
-        $c = mb_strtolower((string) $color);
+        $first = \App\Services\Pos\ColorPalette::split($color)[0] ?? '';
+        if ($picked = \App\Services\Pos\ColorPalette::hexFor($first)) {
+            [$r, $g, $b] = sscanf($picked, '#%02x%02x%02x');
+
+            return ($r * 299 + $g * 587 + $b * 114) / 1000 > 175;
+        }
+        $c = mb_strtolower($first);
         foreach (['white', 'ivory', 'cream', 'natural', 'beige', 'mint', 'sky', 'blush', 'silver', 'yellow'] as $light) {
             if (str_contains($c, $light)) {
                 return true;

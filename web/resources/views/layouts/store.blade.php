@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('css/storefront.css') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/nycah.css') }}?v=4">
-    <script src="{{ asset('js/storefront.js') }}?v=4" defer></script>
+    <script src="{{ asset('js/storefront.js') }}?v=5" defer></script>
 </head>
 <body class="storefront nycah">
     <a class="skip-link" href="#main-content">Skip to content</a>

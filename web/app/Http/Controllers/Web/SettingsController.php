@@ -54,6 +54,15 @@ class SettingsController extends Controller
         return back()->with('status', 'Store settings saved.');
     }
 
+    /** Settings → Colour swatches: name → #rrggbb picked with the colour picker. */
+    public function colors(Request $request): RedirectResponse
+    {
+        $v = $request->validate(['hex' => ['required', 'array', 'max:300'], 'hex.*' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/']]);
+        \App\Services\Pos\ColorPalette::set($v['hex']);
+
+        return redirect()->to(route('admin.settings').'#swatches')->with('status', 'Colour swatches saved. The shop and Inventory now use these shades.');
+    }
+
     public function references(Request $request, ReferenceData $references): RedirectResponse
     {
         $v = $request->validate(['field' => ['required', 'in:category,brand,size,color'], 'values' => ['nullable', 'string', 'max:15000']]);

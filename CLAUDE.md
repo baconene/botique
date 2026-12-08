@@ -91,6 +91,11 @@ discount ("Short payment from <channel>"). Laravel-owned tables keep the detail 
 and `pos_sale_line_discounts` (catalogue price vs price charged per line). Both are snapshotted and removed when a cancelled order is deleted.
 Reports → Discounts (`Reports/DiscountInsights`, `sales.view`) shows discounts by channel, product, reason and order. The Windows app is not
 changed; a price lowered at a register has no list price, so it is not broken out per item.
+**Colour swatches**: the exact shade of each colour name is picked with a colour picker (item editor, Settings → Colour swatches)
+and stored as JSON in `settings` (`Catalogue.colorHex`, `App\Services\Pos\ColorPalette`). An item can list several colours in
+`products.color` ("Black, Red"; split on `,` `&` `+`), so the Windows app is unchanged. `Look::hex` / `Look::swatch` read the palette first,
+so Inventory, reports and the storefront show the same colour. The storefront removes plain white/black photo backdrops in the
+browser (`storefront.js`), but skips it when the item itself is that tone (`data-tones`), so a white shirt is never erased.
 
 Local dev uses SQLite (`web/.env`). On Forge, point `.env` at the server's MySQL. The POS tables (`products`, `sales`,
 `sale_lines`, `stock_movements`, `counters`, `settings`, `schema_info`) are owned by `MySqlStore` migrations (see the

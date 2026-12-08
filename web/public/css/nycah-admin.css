@@ -667,3 +667,15 @@
   .admin-body.drawer-open .sidebar { z-index: 30; }   /* the POS checkout drawer goes over the pinned header */
   .admin-body .modal { z-index: 90; }                  /* "Sale complete" box above the header */
 }
+
+/* Item editor: several colours, each with a colour picker */
+.color-chips { display: grid; gap: 8px; }
+.color-row { display: grid; grid-template-columns: 48px 1fr 44px; gap: 8px; align-items: center; }
+.color-row input[type=color] { width: 48px; height: 44px; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+.color-row .btn { min-height: 44px; padding: 0; }
+.color-add { justify-self: start; margin-top: 8px; }
+.color-field.too-long small { color: var(--bad, #b42318); }
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+.swatch-pick { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; cursor: pointer; }
+.swatch-pick input[type=color] { width: 40px; height: 40px; padding: 2px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.c-var .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }

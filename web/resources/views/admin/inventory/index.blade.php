@@ -53,7 +53,7 @@
                     </div>
                 </td>
                 <td class="c-cat">{{ $p->category ?: '—' }}</td>
-                <td class="c-var">{{ trim($p->size.' / '.$p->color, ' /') ?: '—' }}</td>
+                <td class="c-var">@if ($p->color)<i class="dot" style="background: {{ \App\Support\Look::swatch($p->color) }}" title="{{ $p->color }}"></i>@endif{{ trim($p->size.' / '.$p->color, ' /') ?: '—' }}</td>
                 <td class="num c-price">{{ $L::money($p->price) }}</td>
                 <td class="num c-stock">
                     <span class="badge {{ $stock }}">{{ $p->quantity }}</span>

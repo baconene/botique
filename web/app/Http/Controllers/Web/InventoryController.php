@@ -66,6 +66,7 @@ class InventoryController extends Controller
     {
         $v = $request->validate(ProductService::rules(null) + ProductImages::rules());
         $p = $this->products->create(collect($v)->except(ProductImages::FIELDS)->all(), $request->user());
+        $this->saveSwatches($request, $p->color);
         $photo = $this->images->applyForm($p, $v, $request->file('photo'));
         if (! $photo && $request->filled('copy_photo_from') && ($from = Product::with('image')->find($request->input('copy_photo_from'))) && $from->image) {
             $this->images->assign($p, $from->image->path);   // "Add variant" keeps the style's photo
@@ -90,10 +91,22 @@ class InventoryController extends Controller
     {
         $v = $request->validate(ProductService::rules($product) + ProductImages::rules());
         $p = $this->products->update($product, collect($v)->except(ProductImages::FIELDS)->all(), $request->user());
+        $this->saveSwatches($request, $p->color);
         $photo = $this->images->applyForm($p, $v, $request->file('photo'));
 
         return redirect()->route('admin.inventory.index', ['q' => $p->barcode])
             ->with('status', "Saved {$p->name}. On hand: {$p->quantity}".($photo ? ", {$photo}" : '').'.');
+    }
+
+    /** Shades picked with the colour picker, for the colour names this item uses. */
+    private function saveSwatches(Request $request, ?string $color): void
+    {
+        $hex = $request->input('color_hex');
+        if (! is_array($hex)) {
+            return;
+        }
+        $names = array_map('mb_strtolower', \App\Services\Pos\ColorPalette::split($color));
+        \App\Services\Pos\ColorPalette::set(array_filter($hex, fn ($h, $n) => in_array(mb_strtolower(trim((string) $n)), $names, true), ARRAY_FILTER_USE_BOTH));
     }
 
     /** Serves uploaded product photos (no storage:link needed on the server). */

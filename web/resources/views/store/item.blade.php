@@ -22,7 +22,7 @@
             <label>Color</label>
             <div class="swatches" style="gap: 10px; margin-bottom: 1.2em">
                 @foreach ($style['colors'] as $c)
-                    <span class="swatch" style="width: 28px; height: 28px; background: {{ $L::hex($c) }}" title="{{ $c }}"></span>
+                    <span class="swatch" style="width: 28px; height: 28px; background: {{ $L::swatch($c) }}" title="{{ $c }}"></span>
                 @endforeach
                 <span class="muted" style="align-self: center">{{ implode(', ', $style['colors']) }}</span>
             </div>

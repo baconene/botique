@@ -93,10 +93,17 @@
             <input id="size" name="size" list="sizes" value="{{ old('size', $editing ? $product->size : '') }}" @if ($template) autofocus @endif>
             <datalist id="sizes">@foreach (app(\App\Services\Pos\ReferenceData::class)->options('size') as $s)<option value="{{ $s }}">@endforeach</datalist>
         </div>
-        <div class="field">
-            <label for="color">Color</label>
-            <input id="color" name="color" list="colors" value="{{ old('color', $src->color ?? '') }}">
-            <datalist id="colors">@foreach (app(\App\Services\Pos\ReferenceData::class)->options('color') as $value)<option value="{{ $value }}">@endforeach</datalist>
+        @php($colorOptions = app(\App\Services\Pos\ReferenceData::class)->options('color'))
+        <div class="field color-field" data-color-field>
+            <label for="color">Colors</label>
+            {{-- Works without JavaScript as a plain text box ("Black, Red"); the script turns it into colour pickers. --}}
+            <input id="color" name="color" list="colors" maxlength="60" value="{{ old('color', $src->color ?? '') }}" aria-describedby="color-help">
+            <div class="color-chips" data-color-chips hidden></div>
+            <button type="button" class="btn small ghost color-add" data-color-add hidden>+ Add colour</button>
+            <small class="muted" id="color-help">Add each colour of the item and pick its exact shade, so Inventory and the shop show the same colour.</small>
+            @error('color')<div class="error">{{ $message }}</div>@enderror
+            <datalist id="colors">@foreach ($colorOptions as $value)<option value="{{ $value }}">@endforeach</datalist>
+            <script type="application/json" data-color-hexes>@json(collect($colorOptions)->mapWithKeys(fn ($c) => [mb_strtolower($c) => \App\Support\Look::hex($c)])->merge(collect(\App\Services\Pos\ColorPalette::all())->map(fn ($x) => $x['hex'])))</script>
         </div>
         <div class="field">
             <label for="price">Retail price *</label>
@@ -136,6 +143,7 @@
     </div>
     <p class="muted" style="margin-top: 1em; font-size: .85rem">Stock changes are applied as a change (+/−), so sales made on the registers at the same time are never lost.</p>
 </form>
+<script src="{{ asset('js/color-field.js') }}?v=1" defer></script>
 <script>
     // Live preview of the chosen photo or link before saving.
     (function () {

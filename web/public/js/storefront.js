@@ -61,6 +61,9 @@
             // Plain backdrop = most of the border is one flat colour (a shirt may still touch an edge).
             const mode = white / n > 0.55 && white > black * 4 ? 'white' : black / n > 0.55 && black > white * 4 ? 'black' : '';
             if (!mode) { img.dataset.cut = 'photo'; return; }
+            // A white shirt on a white backdrop (or black on black) can't be separated safely: keep the photo as it is.
+            const tones = (img.dataset.tones || '').split(' ');
+            if ((mode === 'white' && tones.includes('light')) || (mode === 'black' && tones.includes('dark'))) { img.dataset.cut = 'same-tone'; return; }
             // 2) flood fill from the edges through pixels close to the backdrop
             const near = mode === 'white' ? (i) => spread(i) < 22 && lum(i) > 222 : (i) => spread(i) < 22 && lum(i) < 34;
             const seen = new Uint8Array(w * h), stack = [];
@@ -72,6 +75,9 @@
                 if (x > 0) push(p - 1); if (x < w - 1) push(p + 1);
                 if (p >= w) push(p - w); if (p < w * (h - 1)) push(p + w);
             }
+            // Safety net: if the fill ate most of the picture, it leaked into the shirt; keep the photo.
+            let cleared = 0; for (let p = 0; p < w * h; p++) cleared += seen[p];
+            if (cleared / (w * h) > 0.8) { img.dataset.cut = 'leak'; return; }
             // 3) clear the backdrop, softening the rim so edges don't look jagged
             for (let p = 0; p < w * h; p++) {
                 if (seen[p]) { d[p * 4 + 3] = 0; continue; }

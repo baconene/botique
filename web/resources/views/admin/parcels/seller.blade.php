@@ -83,7 +83,7 @@
     <section class="panel" aria-labelledby="colors-title">
         <div class="section-heading"><h2 id="colors-title">Colour mix</h2></div>
         @forelse ($colors as $g)
-            <div class="mix-row"><span><i class="dot" style="background: {{ $L::hex($g->key) }}"></i>{{ $g->key }}</span><span class="bd-bar" aria-hidden="true"><span style="width: {{ round($g->share, 1) }}%"></span></span><strong>{{ $g->sent }}</strong><small>{{ $g->holding }} held</small></div>
+            <div class="mix-row"><span><i class="dot" style="background: {{ $L::swatch($g->key) }}"></i>{{ $g->key }}</span><span class="bd-bar" aria-hidden="true"><span style="width: {{ round($g->share, 1) }}%"></span></span><strong>{{ $g->sent }}</strong><small>{{ $g->holding }} held</small></div>
         @empty<p class="empty-note">No colours yet.</p>@endforelse
         @if ($categories->count() > 1)
             <h3 class="mix-sub">By category</h3>

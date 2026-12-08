@@ -13,7 +13,7 @@
         @if (count($style['colors']))
             <div class="swatches">
                 @foreach (array_slice($style['colors'], 0, 6) as $c)
-                    <span class="swatch" title="{{ $c }}" style="background: {{ $L::hex($c) }}"></span>
+                    <span class="swatch" title="{{ $c }}" style="background: {{ $L::swatch($c) }}"></span>
                 @endforeach
             </div>
         @endif

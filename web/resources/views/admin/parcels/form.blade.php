@@ -51,7 +51,7 @@
                 <tr class="picker-group"><th colspan="4">{{ $category ?: 'Uncategorised' }}</th></tr>
                 @foreach ($items as $p)
                     <tr data-parcel-row data-search="{{ mb_strtolower($p->name.' '.$p->size.' '.$p->color.' '.$p->barcode) }}">
-                        <td><div class="item-cell"><span class="dot" style="background: {{ $L::hex($p->color) }}"></span><div><strong>{{ $p->name }}</strong><small class="cell-sub"><span class="show-narrow">{{ trim($p->size.' / '.$p->color, ' /') }} · </span>{{ $p->barcode }}</small></div></div></td>
+                        <td><div class="item-cell"><span class="dot" style="background: {{ $L::swatch($p->color) }}"></span><div><strong>{{ $p->name }}</strong><small class="cell-sub"><span class="show-narrow">{{ trim($p->size.' / '.$p->color, ' /') }} · </span>{{ $p->barcode }}</small></div></div></td>
                         <td class="hide-narrow">{{ trim($p->size.' / '.$p->color, ' /') ?: '—' }}</td>
                         <td class="num">{{ $p->quantity }}</td>
                         <td class="num"><input class="qty-input" type="number" name="qty[{{ $p->id }}]" value="{{ old('qty.'.$p->id) }}" min="0" max="{{ $p->quantity }}" inputmode="numeric" placeholder="0" aria-label="Pieces of {{ $p->name }} {{ $p->size }} {{ $p->color }} to send"></td>

@@ -80,7 +80,7 @@
     <div class="table-scroll" role="region" aria-label="Sizes and colours" tabindex="0"><table class="data compact-cards"><thead><tr><th>Size / colour</th><th class="num">On hand</th><th class="num">Sold</th><th class="num">With sellers</th><th class="num">Sent to sellers</th></tr></thead><tbody>
     @foreach ($variants as $v)
         <tr class="{{ $v->id === $product->id ? 'is-current' : '' }}">
-            <td><a href="{{ route('admin.reports.product', $v) }}"><i class="dot" style="background: {{ $L::hex($v->color) }}"></i>{{ trim($v->size.' / '.$v->color, ' /') ?: '—' }}</a>@if ($v->id === $product->id) <span class="badge">This item</span>@endif</td>
+            <td><a href="{{ route('admin.reports.product', $v) }}"><i class="dot" style="background: {{ $L::swatch($v->color) }}"></i>{{ trim($v->size.' / '.$v->color, ' /') ?: '—' }}</a>@if ($v->id === $product->id) <span class="badge">This item</span>@endif</td>
             <td class="num"><span class="badge {{ $v->quantity <= 0 ? 'bad' : ($v->quantity <= $v->reorder_level ? 'warn' : 'ok') }}">{{ $v->quantity }}</span></td>
             <td class="num">{{ (int) $v->sold_units }}</td>
             <td class="num">{{ (int) $v->held_units }}</td>

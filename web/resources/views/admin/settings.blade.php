@@ -69,7 +69,21 @@
 <button class="btn" type="submit">Save {{ strtolower($label) }}</button>
 </form>
 @endforeach
-</div></section>
+</div>
+@php($swatchNames = collect($references['color'] ?? [])->flatMap(fn ($c) => \App\Services\Pos\ColorPalette::split($c))->unique(fn ($c) => mb_strtolower($c))->values())
+<form class="panel section-space" id="swatches" method="post" action="{{ route('admin.settings.colors') }}">@csrf @method('PUT')
+<h3>Colour swatches</h3>
+<p class="muted">The exact shade for each colour name. Inventory, reports and the online shop all use these swatches. Items with several colours ("Black, Red") show one slice per colour.</p>
+@if ($swatchNames->isEmpty())<p class="empty-note">Add colours to the Colors list above first.</p>@else
+<div class="swatch-grid">
+@foreach ($swatchNames as $name)
+@php($cur = \App\Support\Look::hex($name))
+<label class="swatch-pick"><input type="color" name="hex[{{ $name }}]" value="{{ preg_match('/^#[0-9a-f]{6}$/i', $cur) ? $cur : '#888888' }}" aria-label="Shade for {{ $name }}"><span>{{ $name }}</span></label>
+@endforeach
+</div>
+<button class="btn" type="submit">Save swatches</button>@endif
+</form>
+</section>
 @endif
 @if($canUsers)
 <section id="user-types" class="section-space">
