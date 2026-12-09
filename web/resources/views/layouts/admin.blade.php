@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=16">
-<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=16">
+<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=17">
 <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 <script src="{{ asset('js/admin.js') }}?v=8" defer></script>
 </head>
-<body class="admin-body{{ request()->routeIs('admin.reports.*') ? ' reports-page' : '' }}{{ request()->routeIs('admin.dashboard') ? ' overview-page' : '' }}">
+<body class="admin-body{{ request()->routeIs('admin.reports.*') ? ' reports-page' : '' }}{{ request()->routeIs('admin.dashboard') ? ' overview-page' : '' }}{{ request()->routeIs('admin.sellers.index', 'admin.parcels.index') ? ' parcel-list-page' : '' }}">
 <a class="skip-link" href="#admin-content">Skip to content</a>
 <div class="admin">
 <aside class="sidebar" aria-label="Boutique navigation">

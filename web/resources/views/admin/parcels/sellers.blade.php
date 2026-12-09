@@ -64,4 +64,5 @@
         @endforeach
     </div>
 @endif
+@include('admin.parcels.mobile-actions')
 @endsection

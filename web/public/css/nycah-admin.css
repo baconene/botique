@@ -91,6 +91,30 @@
 @media (prefers-reduced-motion: reduce) { .admin-body .nycah-tabs a { transition: none; transform: none; } }
 
 /* ---------- Parcel tracking ---------- */
+.parcel-mobile-actions { display: none; }
+@media screen and (max-width: 760px) {
+  .admin-body.parcel-list-page .main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .parcel-list-page .admin-topbar { min-height: 56px; margin-bottom: 16px; }
+  .admin-body.parcel-list-page .page-head { margin-bottom: 12px; gap: 0; }
+  .admin-body.parcel-list-page .page-head h1 { font-size: 26px; margin: 4px 0 6px; }
+  .admin-body.parcel-list-page .page-head p { font-size: 12px; line-height: 1.4; }
+  .admin-body.parcel-list-page .page-head .report-actions { display: contents; }
+  .parcel-list-page .page-head .report-actions > .btn { display: none; }
+  .admin-body.parcel-list-page .nycah-tabs { margin-bottom: 12px; padding-bottom: 10px; gap: 10px; }
+  .admin-body.parcel-list-page .nycah-tabs a { padding: 8px 12px; }
+  .admin-body.parcel-list-page .report-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-bottom: 12px; }
+  .admin-body.parcel-list-page .report-kpis .stat { min-height: 0; padding: 12px; border-radius: 12px; }
+  .admin-body.parcel-list-page .report-kpis .stat strong { font-size: 24px; margin: 5px 0 0; }
+  .admin-body.parcel-list-page .report-kpis .stat small { display: none; }
+  .admin-body.parcel-list-page .filter-fold { margin-bottom: 14px; }
+  .parcel-mobile-actions { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px #2723390d; }
+  .parcel-mobile-actions > .btn { flex: 1; justify-content: center; }
+  .parcel-more { position: relative; margin-left: auto; }
+  .parcel-more > summary { list-style: none; cursor: pointer; gap: 14px; }
+  .parcel-more > summary::-webkit-details-marker { display: none; }
+  .parcel-more-menu { position: absolute; bottom: calc(100% + 12px); right: 0; min-width: 180px; display: grid; gap: 6px; padding: 8px; background: #fff; border: 1px solid var(--accent); border-radius: 12px; box-shadow: 4px 4px 0 var(--ny-mint); }
+  .parcel-more-menu .btn { width: 100%; justify-content: flex-start; }
+}
 .seller-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .seller-card { display: flex; flex-direction: column; gap: 16px; transition: transform .15s, border-color .15s, box-shadow .15s; }
 .seller-card:hover { transform: translateY(-2px); border-color: #593285; box-shadow: 4px 4px 0 var(--ny-mint); }

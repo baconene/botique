@@ -43,4 +43,5 @@
     </tbody></table></div>
 </div>
 @include('admin.reports.pagination', ['paginator' => $parcels])
+@include('admin.parcels.mobile-actions')
 @endsection
