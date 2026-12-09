@@ -79,6 +79,17 @@
 .stack-form .field { margin-bottom: 12px; }
 .admin-body .seller-side h2, .admin-body .seller-main h2 { margin-top: 0; }
 
+/* Report navigation: Nycah's black/mint selection and Parcel-style offset hover. */
+.admin-body .report-tabs { gap: 12px; padding: 6px 6px 18px; border-bottom-color: #ded5e9; }
+.admin-body .report-tabs a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; border: 1px solid #ded5e9; border-radius: 12px; background: #fff; color: var(--accent); font-size: 12px; font-weight: 600; white-space: nowrap; text-decoration: none; transition: transform .15s, border-color .15s, box-shadow .15s, background-color .15s; }
+.admin-body .report-tabs a[aria-current="page"] { background: var(--ny-black); color: var(--ny-mint); border-color: var(--ny-black); box-shadow: 4px 4px 0 var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .admin-body .report-tabs a:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: 4px 4px 0 var(--ny-mint); }
+  .admin-body .report-tabs a[aria-current="page"]:hover { background: var(--ny-black); color: var(--ny-mint); }
+}
+.admin-body .report-tabs a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .admin-body .report-tabs a { transition: none; transform: none; } }
+
 /* ---------- Parcel tracking ---------- */
 .seller-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .seller-card { display: flex; flex-direction: column; gap: 16px; transition: transform .15s, border-color .15s, box-shadow .15s; }
