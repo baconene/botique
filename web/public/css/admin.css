@@ -48,6 +48,13 @@
 .admin-body .stat small{font-size:10px;color:var(--muted)}
 .admin-body .stat.featured{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 12px 22px #69406e22}
 .admin-body .stat.featured span,.admin-body .stat.featured small{color:#e6d6ea}
+/* Report cards pick up a soft tint from the current Nycah brand accent. */
+.reports-page .stat,.reports-page .panel:not(.report-filters){transition:box-shadow 220ms ease}
+@media screen and (hover:hover) and (pointer:fine){
+  .reports-page .stat:hover,.reports-page .panel:not(.report-filters):hover{box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 12%,transparent),0 2px 6px color-mix(in srgb,var(--accent) 5%,transparent)}
+  .reports-page .stat.featured:hover{box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 22%,transparent),0 3px 8px color-mix(in srgb,var(--accent) 9%,transparent)}
+}
+@media (prefers-reduced-motion:reduce){.reports-page .stat,.reports-page .panel:not(.report-filters){transition:none}}
 .admin-body .stock-metric{background:#eaf6f3;border-color:#dceee7}
 .dashboard-grid{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:start}
 .dashboard-primary,.dashboard-rail{min-width:0}

@@ -8,12 +8,12 @@
 <title>@yield('title', 'Back office') – {{ app(\App\Services\Pos\PosSettings::class)->get('StoreName') }}</title>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
-<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=14">
+<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=15">
 <link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=13">
 <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 <script src="{{ asset('js/admin.js') }}?v=8" defer></script>
 </head>
-<body class="admin-body">
+<body class="admin-body{{ request()->routeIs('admin.reports.*') ? ' reports-page' : '' }}">
 <a class="skip-link" href="#admin-content">Skip to content</a>
 <div class="admin">
 <aside class="sidebar" aria-label="Boutique navigation">
