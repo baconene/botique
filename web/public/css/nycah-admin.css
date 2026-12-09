@@ -321,6 +321,10 @@
 }
 
 /* ---------- POS: the sale is always in view, fewer taps ---------- */
+/* Keep the desktop sale card raised with the Parcel cards' mint offset and purple outline. */
+@media screen and (min-width: 1001px) {
+  .admin-body .pos > .summary { border-color: var(--accent); box-shadow: 4px 4px 0 var(--ny-mint); }
+}
 /* Wide screens: products on the left, the sale (items + payment) pinned on the right while you scroll. */
 @media (min-width: 1001px) {
   .admin-body .pos { grid-template-columns: minmax(0, 1fr) 400px; }
