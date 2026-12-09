@@ -14,7 +14,7 @@
         <button type="button" class="btn ghost print-report">Print</button>
     </div>
 </div>
-<nav class="section-tabs fin-tabs" aria-label="Financials">
+<nav class="section-tabs nycah-tabs fin-tabs" aria-label="Financials">
     <a href="{{ route('admin.finance.summary', $q) }}" @if(request()->routeIs('admin.finance.summary')) aria-current="page" @endif>Summary</a>
     <a href="{{ route('admin.finance.ledger', $q) }}" @if(request()->routeIs('admin.finance.ledger')) aria-current="page" @endif>Ledger</a>
     <a href="{{ route('admin.finance.performance', $q) }}" @if(request()->routeIs('admin.finance.performance')) aria-current="page" @endif>Performance</a>

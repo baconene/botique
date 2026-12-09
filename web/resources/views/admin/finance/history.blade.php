@@ -9,7 +9,7 @@
         <p class="muted">Every income and expense adjustment that was added, edited, cancelled or deleted, and every deleted order, parcel and external seller, with a copy before and after. These records are never changed or removed.</p>
     </div>
 </div>
-<nav class="section-tabs fin-tabs" aria-label="Financials">
+<nav class="section-tabs nycah-tabs fin-tabs" aria-label="Financials">
     <a href="{{ route('admin.finance.summary') }}">Summary</a>
     <a href="{{ route('admin.finance.ledger') }}">Ledger</a>
     <a href="{{ route('admin.finance.performance') }}">Performance</a>
