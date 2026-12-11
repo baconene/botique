@@ -64,7 +64,7 @@
                 <div class="pair-col"><div class="pair-track">
                     <span class="pair-sold" style="height: {{ $d['in'] / $maxDay * 100 }}%" title="{{ $d['long'] }}: in {{ $m($d['in']) }}"></span>
                     <span class="pair-sent fin-out" style="height: {{ $d['out'] / $maxDay * 100 }}%" title="{{ $d['long'] }}: out {{ $m($d['out']) }}"></span>
-                </div>@if ($f->range->days() <= 35)<small>{{ $d['label'] }}</small>@endif</div>
+                </div>@if ($f->range->days() <= 35)<small @class(['tick-minor' => ! ($loop->first || $loop->last || ($loop->iteration % 5 === 0 && $loop->remaining >= 2))])>{{ $d['label'] }}</small>@endif</div>
             @endforeach
         </div>
         <ul class="where-legend"><li><i class="w-sold"></i>Money in</li><li><i class="fin-out-key"></i>Money out</li></ul>

@@ -718,3 +718,15 @@
 .swatch-pick { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; cursor: pointer; }
 .swatch-pick input[type=color] { width: 40px; height: 40px; padding: 2px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
 .c-var .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+
+/* Financial summary on narrow screens: the statement wraps instead of pushing amounts off screen,
+   and the daily chart labels only every 5th day so the numbers don't run together. */
+.admin-body table.data.fin-statement { width: 100%; table-layout: auto; }
+.admin-body table.data.fin-statement th { white-space: normal; }
+.admin-body table.data.fin-statement td.num { white-space: nowrap; width: 1%; }
+.pair-chart .pair-col small { white-space: nowrap; }
+@media (max-width: 760px) {
+  .admin-body table.data.fin-statement th small { display: block; margin: 2px 0 0; }
+  .pair-chart .pair-col small.tick-minor { visibility: hidden; }
+  .pair-chart .pair-col small { overflow: visible; font-size: 10px; }
+}
