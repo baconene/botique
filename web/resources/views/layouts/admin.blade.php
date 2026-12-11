@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=4">
 <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v=16">
-<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=19">
+<link rel="stylesheet" href="{{ asset('css/nycah-admin.css') }}?v=20">
 <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
 <script src="{{ asset('js/admin.js') }}?v=8" defer></script>
 </head>

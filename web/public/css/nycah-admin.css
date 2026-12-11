@@ -116,8 +116,17 @@
   .parcel-more-menu .btn { width: 100%; justify-content: flex-start; }
 }
 .seller-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-.seller-card { display: flex; flex-direction: column; gap: 16px; transition: transform .15s, border-color .15s, box-shadow .15s; }
-.seller-card:hover { transform: translateY(-2px); border-color: #593285; box-shadow: 4px 4px 0 var(--ny-mint); }
+.seller-card { position: relative; display: flex; flex-direction: column; gap: 16px; overflow: hidden;
+  border-color: #e6def2 !important;
+  background: linear-gradient(160deg, #ffffff 55%, #f5f0fc 100%) !important;
+  box-shadow: 0 20px 40px -16px rgba(89, 50, 133, .55), 0 8px 18px -10px rgba(165, 232, 215, .45), 0 0 0 1px rgba(165, 232, 215, .3) !important;
+  transition: transform .18s, border-color .18s, box-shadow .18s; }
+/* Nycah stripe along the top of each seller card */
+.seller-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #593285, var(--ny-mint)); }
+.seller-card:hover, .seller-card:focus-visible { transform: translateY(-3px); border-color: #593285 !important;
+  box-shadow: 0 26px 44px -18px rgba(89, 50, 133, .6), 0 10px 24px -10px rgba(165, 232, 215, .55), 0 0 0 1px rgba(89, 50, 133, .2) !important; }
+.seller-card.is-inactive { box-shadow: 0 10px 22px -16px rgba(30, 20, 50, .35) !important; }
+.seller-card.is-inactive::before { background: #cfc8da; }
 .seller-card.is-inactive { opacity: .6; }
 .seller-card-head { display: flex; gap: 12px; align-items: center; }
 .seller-card-head strong { display: block; font-size: 15px; }
