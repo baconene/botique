@@ -230,7 +230,12 @@
 .ledger-balance { font-weight: 700; font-variant-numeric: tabular-nums; }
 .ledger-table tr.is-voided td:not(:last-child) { opacity: .55; }
 .ledger-table tr.ledger-cancellation td, .ledger-table tr.ledger-reversal td { background: #fffafa; }
-.ledger-table tr.ledger-opening td { background: #f6f4fa; }
+/* Opening balance row: tint the whole row (and the whole card on phones), not each cell. */
+.admin-body table.data.ledger-table tr.ledger-opening { background: linear-gradient(135deg, #f4f0fb, #eef8f5); }
+.admin-body table.data.ledger-table tr.ledger-opening td { background: transparent; }
+@media (max-width: 760px) {
+  .admin-body table.data.ledger-table tr.ledger-opening { border-style: dashed; border-color: #cfc3e3; }
+}
 .ledger-cancel { position: relative; display: inline-block; }
 .ledger-cancel > summary { list-style: none; cursor: pointer; }
 .ledger-cancel > summary::-webkit-details-marker { display: none; }
